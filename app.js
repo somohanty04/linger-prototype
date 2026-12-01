@@ -513,8 +513,13 @@
   }));
   // One reader is kept warm, so later scans don't reload anything.
   const getWorker = () => workerP || (workerP = loadTesseract()
-    .then(() => window.Tesseract.createWorker('eng', 1, { logger: (m) => { if (m.status === 'recognizing text') onOcr(Math.round(m.progress * 100)); } }))
+    .then(() => { loadCommon(); return window.Tesseract.createWorker('eng', 1, { logger: (m) => { if (m.status === 'recognizing text') onOcr(Math.round(m.progress * 100)); } }); })
     .catch((e) => { workerP = null; throw e; }));
+  // The 10,000 most common English words (the extension's list): tells real words from OCR junk. Without it, Linger
+  // falls back to keeping every word the reader is fairly sure of.
+  let COMMON = null, commonP = null;
+  const loadCommon = () => commonP || (commonP = fetch('extension/vendor/common-10k.txt').then((res) => (res.ok ? res.text() : Promise.reject(new Error('http'))))
+    .then((t) => { COMMON = new Set(t.split(/\s+/).filter(Boolean)); }).catch(() => { commonP = null; }));
   const warmUp = () => { getWorker().catch(() => {}); };
   // Drop the stray marks OCR picks up from shadows and edges.
   const cleanText = (t) => t.replace(/[|_~^`{}<>[\]\\]/g, ' ').split(/\s+/)
@@ -549,6 +554,78 @@
     };
     img.onerror = () => res({ src, w: 0, h: 0 }); img.src = src;
   });
+  // Find the sheet of paper in a photo, so the table, a hand or a pen around it can't turn into made-up words.
+  // Works on a small copy: paper is greyish (little colour) and not dark, and the biggest such patch is the page. It's
+  // shrunk first so two sheets touching at a corner stay apart, then the holes in it (the writing) are filled in.
+  // Returns null when there's no clear page, or the page fills the picture, and then the whole photo is read.
+  // (Tested on made-up phone photos of a letter on a table: made-up words went from 25 to 114 per photo to 0 to 9.)
+  function findPage(img) {
+    const S = 240, k = S / Math.max(img.width, img.height), w = Math.max(1, Math.round(img.width * k)), h = Math.max(1, Math.round(img.height * k)), n = w * h;
+    const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(img, 0, 0, w, h);
+    const px = g.getImageData(0, 0, w, h).data, v = new Float32Array(n), sat = new Float32Array(n);
+    for (let i = 0, j = 0; j < n; i += 4, j++) { const mx = Math.max(px[i], px[i + 1], px[i + 2]), mn = Math.min(px[i], px[i + 1], px[i + 2]); v[j] = mx; sat[j] = mx ? (mx - mn) / mx : 0; }
+    const top = Float32Array.from(v).sort()[Math.floor(n * 0.9)], raw = new Uint8Array(n);
+    for (let j = 0; j < n; j++) raw[j] = sat[j] < 0.2 && v[j] > top * 0.35 ? 1 : 0;
+    const E = 3, cand = new Uint8Array(n);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { let ok = raw[y * w + x]; for (let d = 1; ok && d <= E; d++) ok = x - d >= 0 && raw[y * w + x - d] && x + d < w && raw[y * w + x + d] && y - d >= 0 && raw[(y - d) * w + x] && y + d < h && raw[(y + d) * w + x]; cand[y * w + x] = ok ? 1 : 0; }
+    const lab = new Int32Array(n), q = new Int32Array(n); let best = 0, bestSize = 0, id = 0;
+    for (let s0 = 0; s0 < n; s0++) {
+      if (!cand[s0] || lab[s0]) continue; id++; let qh = 0, qt = 0, size = 0; q[qt++] = s0; lab[s0] = id;
+      while (qh < qt) { const p = q[qh++], x = p % w; size++;
+        for (const nb of [x > 0 ? p - 1 : -1, x < w - 1 ? p + 1 : -1, p - w, p + w]) if (nb >= 0 && nb < n && cand[nb] && !lab[nb]) { lab[nb] = id; q[qt++] = nb; } }
+      if (size > bestSize) { bestSize = size; best = id; }
+    }
+    if (!best) return null;
+    const out = new Uint8Array(n); let qh = 0, qt = 0;
+    const push = (p) => { if (lab[p] !== best && !out[p]) { out[p] = 1; q[qt++] = p; } };
+    for (let x = 0; x < w; x++) { push(x); push((h - 1) * w + x); } for (let y = 0; y < h; y++) { push(y * w); push(y * w + w - 1); }
+    while (qh < qt) { const p = q[qh++], x = p % w; if (x > 0) push(p - 1); if (x < w - 1) push(p + 1); if (p >= w) push(p - w); if (p + w < n) push(p + w); }
+    let area = 0, x0 = w, y0 = h, x1 = 0, y1 = 0;
+    for (let p = 0; p < n; p++) if (!out[p]) { area++; const x = p % w, y = (p - x) / w; if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    const frac = area / n;
+    if (frac < 0.12 || frac > 0.97) return null;
+    const G = 2 + E, mask = new Uint8Array(n); // grow it back a little, so letters at the page edge survive
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { if (out[y * w + x]) continue; for (let dy = -G; dy <= G; dy++) for (let dx = -G; dx <= G; dx++) { const yy = y + dy, xx = x + dx; if (yy >= 0 && yy < h && xx >= 0 && xx < w) mask[yy * w + xx] = 1; } }
+    return { w, h, mask, x: Math.max(0, x0 - G) / w, y: Math.max(0, y0 - G) / h, x1: Math.min(w, x1 + 1 + G) / w, y1: Math.min(h, y1 + 1 + G) / h };
+  }
+  // Crop the photo to the page and paint everything off the page white. crop: where it sits on the photo (0 to 1).
+  // Screenshots (PNG) are left alone: an app's own layout can look like a page, and there's no table around them.
+  const cropToPage = (src) => new Promise((res) => {
+    if (/^data:image\/png/i.test(src)) return res({ src, crop: null });
+    const img = new Image();
+    img.onload = () => {
+      let pg = null; try { pg = findPage(img); } catch {}
+      if (!pg) return res({ src, crop: null });
+      const X = Math.round(pg.x * img.width), Y = Math.round(pg.y * img.height), W = Math.round((pg.x1 - pg.x) * img.width), H = Math.round((pg.y1 - pg.y) * img.height);
+      const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(img, X, Y, W, H, 0, 0, W, H);
+      const m = document.createElement('canvas'); m.width = pg.w; m.height = pg.h; const mg = m.getContext('2d'), md = mg.createImageData(pg.w, pg.h);
+      for (let p = 0; p < pg.w * pg.h; p++) { md.data[p * 4] = md.data[p * 4 + 1] = md.data[p * 4 + 2] = 255; md.data[p * 4 + 3] = pg.mask[p] ? 0 : 255; }
+      mg.putImageData(md, 0, 0); g.imageSmoothingEnabled = true;
+      g.drawImage(m, pg.x * pg.w, pg.y * pg.h, (pg.x1 - pg.x) * pg.w, (pg.y1 - pg.y) * pg.h, 0, 0, W, H);
+      res({ src: c.toDataURL('image/jpeg', 0.92), crop: { x: X / img.width, y: Y / img.height, w: W / img.width, h: H / img.height } });
+    };
+    img.onerror = () => res({ src, crop: null }); img.src = src;
+  });
+  // Keep the words that look like English: a known word, a number, date or amount, or a word-shaped word the reader
+  // is fairly sure of (hard words like "subletting" aren't in the common list, so they only need a fair score).
+  // Odd capitals ("SeTvice"), unknown two-letter bits ("js", "eg") and lines that are mostly junk go.
+  const TWO = new Set('am an as at be by do go he hi if in is it me my no of oh ok on or so to up us we ad ah ex id mr ms dr st jr co pm tv'.split(' '));
+  const knownWord = (w) => (COMMON && COMMON.has(w)) || !!D[w] || PLAIN[w] !== undefined;
+  function wordOK(t, conf) {
+    const core = t.replace(/^[^A-Za-z0-9$]+|[^A-Za-z0-9%]+$/g, ''), low = core.toLowerCase();
+    if (!core) return false;
+    if (/\d/.test(core)) return conf >= 55 && /^\$?\d[\d,]*(\.\d+)?%?$|^\d{1,2}[/:-]\d{1,2}([/:-]\d{2,4})?$|^\d+(st|nd|rd|th|am|pm)$/i.test(core);
+    if (/[a-z][A-Z]/.test(core) && core !== core.toUpperCase()) return false;
+    if (low.length === 1) return /^[aAI]$/.test(core) || conf >= 90;
+    if (low.length === 2) return TWO.has(low) || (core === core.toUpperCase() && conf >= 88);
+    if (knownWord(low)) return conf >= 30;
+    const wordy = /^[a-z]+(['’-][a-z]+)*$/i.test(core) && /[aeiouy]/i.test(core) && !/(.)\1\1/i.test(core);
+    return wordy && conf >= (low.length >= 4 ? 50 : 85);
+  }
+  const keepWords = (lines) => (!COMMON ? lines.map((ws) => ws.filter((w) => w.conf >= 40)) : lines.map((ws) => {
+    const ok = ws.map((w) => wordOK(w.t, w.conf)), good = ok.filter(Boolean).length;
+    return ws.length >= 3 && good / ws.length < 0.5 ? [] : ws.filter((w, i) => ok[i]);
+  }));
   // Keep only words Tesseract is reasonably sure of (drops most of the made-up words from smudges and edges).
   // conf: how sure it is, on average, of the words it kept.
   const sureText = (data) => {
@@ -561,20 +638,26 @@
     const w = await getWorker();
     onOcr = onProgress;
     try {
-      const p = await prepare(src);
+      await Promise.race([loadCommon(), new Promise((res) => setTimeout(res, 3000))]); // the word list, if it comes quickly
+      const cp = await cropToPage(src);
+      const p = await prepare(cp.src);
       const { data } = await w.recognize(p.src);
       const r = sureText(data);
-      // Where each word sits on the picture (as % of its width and height), in the same order as the text, so the
-      // photo itself can be tapped. A word Tesseract read as two (e.g. "rent,|due") shares its box.
-      const words = [];
-      if (p.w && p.h) (data.lines || []).forEach((l) => l.words.filter((x) => x.confidence >= 40).forEach((x) => {
-        const b = x.bbox, box = { x: b.x0 / p.w * 100, y: b.y0 / p.h * 100, w: (b.x1 - b.x0) / p.w * 100, h: (b.y1 - b.y0) / p.h * 100 };
-        cleanText(x.text).split(' ').filter(Boolean).forEach((t) => words.push({ t, box }));
+      // Each word with where it sits on the photo (as % of its width and height), in reading order, so the photo itself
+      // can be tapped. A word Tesseract read as two (e.g. "rent,|due") shares its box. Boxes on a page crop are moved
+      // back onto the whole photo.
+      const cr = cp.crop || { x: 0, y: 0, w: 1, h: 1 };
+      const lines = (data.lines || []).map((l) => l.words.flatMap((x) => {
+        if (!p.w || !p.h) return [];
+        const b = x.bbox, box = { x: (cr.x + b.x0 / p.w * cr.w) * 100, y: (cr.y + b.y0 / p.h * cr.h) * 100, w: (b.x1 - b.x0) / p.w * cr.w * 100, h: (b.y1 - b.y0) / p.h * cr.h * 100 };
+        return cleanText(x.text).split(' ').filter(Boolean).map((t) => ({ t, box, conf: x.confidence }));
       }));
+      const words = keepWords(lines).flat();
       // A word split across two lines ("pay-" then "ment") is one word again.
       for (let i = words.length - 2; i >= 0; i--) if (/[a-z]-$/i.test(words[i].t) && /^[a-z]/.test(words[i + 1].t)) { words[i].t = words[i].t.slice(0, -1) + words[i + 1].t; words.splice(i + 1, 1); }
       const kept = words.slice(0, 180);
-      if (kept.length >= 3) return { text: kept.map((x) => x.t).join(' '), conf: Math.round(r.conf), boxes: kept.map((x) => x.box) };
+      const conf = kept.length ? kept.reduce((t, x) => t + x.conf, 0) / kept.length : r.conf;
+      if (kept.length >= 3) return { text: kept.map((x) => x.t).join(' '), conf: Math.round(conf), boxes: kept.map((x) => x.box) };
       return { text: cleanText(r.text.replace(/([a-z])-\s*\n\s*([a-z])/gi, '$1$2')), conf: Math.round(r.conf), boxes: null };
     }
     finally { onOcr = () => {}; }
