@@ -606,7 +606,14 @@ a.share-card { text-decoration: none; color: inherit; }
 .lh-rhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: calc(18px * var(--ts, 1)); color: var(--muted); }
 .lh-clear { height: 28px; padding: 0 2px; border: 0; background: none; color: var(--indigo-600); font: 700 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); cursor: pointer; }
 .lh-text { display: flex; flex-wrap: wrap; align-items: baseline; font-size: calc(17px * var(--ts, 1)); font-weight: 500; line-height: calc(30px * var(--ts, 1)); color: var(--ink-2); }
-.lh-text .tok { padding: 0 2px; }
+.lh-text .tok { padding: 0 2px; cursor: pointer; }
+/* Text view: hard words are blue chips (seen ones calm down to an outline); any word turns light blue when pressed */
+.lh-text { row-gap: 4px; }
+.lh-text .tok:active { background: var(--indigo-100); }
+.lh-text .tok.hard { margin: 0 1px; padding: 0 7px; text-decoration: none; border-radius: 8px; background: var(--indigo-100); color: var(--indigo-900); font-weight: 700; box-shadow: inset 0 -2px 0 var(--indigo-300); }
+.lh-text .tok.hard.seen { background: transparent; font-weight: 600; box-shadow: inset 0 0 0 1px var(--indigo-300); }
+.lh-text .tok.on, .lh-text .tok.on.ink { animation: none; background: var(--indigo-fill); color: #FFFFFF; box-shadow: none; }
+html[data-contrast="high"] .lh-text .tok.hard { box-shadow: inset 0 0 0 2px var(--indigo-900); }
 .lh-warn { margin: 10px 0 0; font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: calc(18px * var(--ts, 1)); color: #A81F64; }
 .lh-sub { margin: 14px 0 8px; font-size: calc(13px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
 .lh-chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1008,16 +1015,24 @@ label.btn.lh-cta { cursor: pointer; }
 .lh-shot img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Each word is a see-through button over the picture. The word stays in the button for screen readers. */
 .lh-shot .tok.hot { position: absolute; box-sizing: border-box; padding: 0; border-radius: 4px; color: transparent; font-size: calc(1px * var(--ts, 1)); line-height: calc(1px * var(--ts, 1)); overflow: hidden; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lh-shot .tok.hot:active { background: rgba(83, 98, 255, 0.18); }
-/* Hard words glow like a highlighter pen; once looked at they calm down to an underline */
-.lh-shot .tok.hot.hard { text-decoration: none; background: rgba(255, 196, 61, 0.34); box-shadow: inset 0 -2px 0 rgba(214, 140, 0, 0.75); mix-blend-mode: multiply; }
-.lh-shot .tok.hot.hard.seen { background: rgba(255, 196, 61, 0.12); box-shadow: inset 0 -2px 0 rgba(184, 110, 0, 0.45); }
-.lh-shot .tok.hot.on { background: rgba(255, 190, 70, 0.45); box-shadow: 0 0 0 2px rgba(255, 166, 0, 0.9); mix-blend-mode: multiply; }
+.lh-shot .tok.hot:active { background: rgba(83, 98, 255, 0.3); }
+/* The words have to look tappable: in testing, 4/4 weren't sure what the marks meant and P10 thought the scan was
+   just a picture. Every word gets a light blue box; hard words are filled blue with a blue line under them (like a
+   link), and once looked at they calm down to an outline. */
+.lh-shot .tok.hot { background: rgba(83, 98, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(83, 98, 255, 0.45); mix-blend-mode: multiply; }
+.lh-shot .tok.hot.hard { text-decoration: none; background: rgba(83, 98, 255, 0.24); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0.9), inset 0 -3px 0 #4451E0; }
+.lh-shot .tok.hot.hard.seen { background: rgba(83, 98, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0.6); }
+.lh-shot .tok.hot.on { background: rgba(83, 98, 255, 0.38); box-shadow: 0 0 0 2px #4451E0; }
+/* Until they tap a word: a label on the picture itself, so it doesn't read as a plain photo */
+.lh-shot-hint { position: absolute; left: 50%; bottom: 10px; z-index: 2; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 11px; border-radius: 99px; background: rgba(31, 42, 168, 0.94); color: #FFFFFF; font: 700 calc(13px * var(--ts, 1))/1 var(--font); white-space: nowrap; box-shadow: 0 4px 14px rgba(16, 20, 80, 0.3); pointer-events: none; animation: hint-bob 2.4s var(--soft) 0.8s infinite; }
+@keyframes hint-bob { 0%, 100% { transform: translateX(-50%); } 50% { transform: translate(-50%, -3px); } }
+@media (prefers-reduced-motion: reduce) { .lh-shot-hint { animation: none; } }
+html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .lh-shot .tok.hot.speaking { background: rgba(83, 98, 255, 0.22); box-shadow: 0 0 0 2px var(--indigo-300); }
 .lh-shot .read-mark { display: none; }
 /* When the result arrives, the hard words light up one after another */
 .lh-shot.fresh .tok.hot.hard { animation: hot-in 0.6s var(--soft) both; animation-delay: calc(0.15s + var(--d, 0) * 1ms); }
-@keyframes hot-in { from { background-color: rgba(255, 196, 61, 0); box-shadow: inset 0 -2px 0 rgba(214, 140, 0, 0); } }
+@keyframes hot-in { from { background-color: rgba(83, 98, 255, 0); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0), inset 0 -3px 0 rgba(68, 81, 224, 0); } }
 
 /* ---------- Games (Review) ---------- */
 .rv-label { margin: 6px 2px -6px; font-size: calc(12px * var(--ts, 1)); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -1235,8 +1250,8 @@ label.btn.lh-cta { cursor: pointer; }
 .ph-word span { font-size: calc(14px * var(--ts, 1)); color: var(--ink-2); }
 /* Picking a phrase: the words light up as you drag across them */
 .lh-text .tok, .lh-shot .tok { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.lh-text .tok.picked { background: rgba(255, 196, 61, 0.45); border-radius: 0; }
-.lh-shot .tok.hot.picked { background: rgba(255, 190, 70, 0.5); box-shadow: 0 0 0 2px rgba(255, 166, 0, 0.9); mix-blend-mode: multiply; }
+.lh-text .tok.picked { background: rgba(83, 98, 255, 0.28); color: var(--indigo-900); border-radius: 0; }
+.lh-shot .tok.hot.picked { background: rgba(83, 98, 255, 0.38); box-shadow: 0 0 0 2px #4451E0; mix-blend-mode: multiply; }
 .lh-tip { margin: -2px 0 8px; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--muted); }
 .lh-trbtn { margin-left: auto; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: #FFFFFF; color: var(--indigo-900); font: 700 calc(12px * var(--ts, 1))/1 var(--font); cursor: pointer; }
 .lh-trbtn.on { background: var(--teal-50); border-color: var(--teal-500); color: var(--teal-900); }
