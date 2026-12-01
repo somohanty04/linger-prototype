@@ -57,14 +57,14 @@ The beta's files are `beta/index.html`, `beta/manifest.webmanifest` and `beta.js
 - Highlight any word or sentence and click **✦ Explain**. The first time, Linger asks before it sends anything to AI.
 - Pick **My language** in the Linger menu to see an "In your language" box on every card. You can also translate the whole page.
 - Turn on **Underline hard words** to mark hard words on any page. Click one to see what it means in that sentence.
-- Click the ✦ button in the corner to ask questions about the page.
+- Click the round Linger button (the logo) in the bottom-right corner to ask questions about the page.
 - Sign in under **Sync with your phone** in the Linger menu (the same account as the phone app). Then click the bookmark on a card, and the word shows up in Words on your phone.
 
 ## What's real and what's faked
 
 **Real (working):**
 
-- AI explanations, translation and the ✦ assistant. They use Claude through a small server we set up.
+- AI explanations, translation and the Ask Linger assistant. They use Claude through a small server we set up.
 - Reading text from camera photos.
 - Accounts: your words, setup and progress sync between devices.
 - Saving words from the laptop to the phone.

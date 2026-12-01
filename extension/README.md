@@ -17,7 +17,7 @@ Tabs that were already open get Linger automatically.
 - **✦ Explain**: highlight any word, phrase or sentence for a card in plain words, with each hard word explained.
 - **Hard words show as** (or **Alt+Shift+L**): the original, easier English, or your language, swapped into the text with a green underline.
 - **AI explanations (Claude)**: off until you allow them. Cards then give the meaning *in that sentence*. Only the selected text and its paragraph are sent (plus page text for Ask Linger, page translation and swaps). Every request is checked in `background.js` (`aiAllowed`).
-- **Ask Linger**: a ✦ button in the corner opens a chat about the page: what it's about, what to do and by when, help deciding.
+- **Ask Linger**: a round button with the Linger logo in the bottom-right corner opens a chat about the page: what it's about, what to do and by when, help deciding.
 - **Translation**: pick **My language** (40+ languages). Cards add a translated box, and **Translate this page** swaps the page text, with **Show original** to undo. Uses Chrome's on-device translator (Chrome 138+), falling back to Claude when AI is on.
 - **Explain this page**: what the page wants from you, with key dates and amounts.
 - **Save**: the bookmark keeps the word in the menu's Saved list and syncs it to the phone.
@@ -31,7 +31,7 @@ Sign in with your Linger app account, or tap **Use a code from the app instead**
 
 - **"Linger was updated. Reload this page"**: press Reload.
 - **"Linger AI didn't answer this time"**: the card shows the dictionary meaning; click the word again to retry.
-- **No ✦ button**: needs AI explanations, Ask Linger button and On this site all on. The menu says which is off.
+- **No Linger button on the page**: needs AI explanations, Ask Linger button and On this site all on. The menu says which is off.
 - **PDFs**: Chrome's PDF viewer blocks extensions. The menu offers **Open Linger to paste the text**.
 - **Updates**: the menu checks the published manifest at most every 6 hours and links to the new version.
 
