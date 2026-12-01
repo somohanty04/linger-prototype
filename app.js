@@ -102,7 +102,7 @@
   const S = {
     tab: 'lens', source: 'camera', askFirst: true, autoHard: true,
     pending: null, pendingRaw: '', sheet: null, sheetRaw: '', explain: false,
-    lensMode: 'scan', pasteDraft: '', // Lens switch: scan | upload | paste, and the text being pasted
+    lensMode: 'scan', pasteDraft: '', // Lens switch: scan (Photo: take one or upload one) | paste, and the text being pasted
     saved: [], savedDates: {}, // nothing saved until they save something (or sign in to an account that has words)
     wordFilter: 'all', query: '', localSeg: 'slang', city: (() => { try { return localStorage.getItem('linger.city') || 'pgh'; } catch { return 'pgh'; } })(), cityPick: false,
     activity: null, // 'story' | 'cards'
@@ -122,7 +122,7 @@
   const READS = [
     ['emails', '✉️', 'Emails & messages', 'paste', 'Paste an email or message'],
     ['news', '📰', 'Articles & news', 'paste', 'Paste an article or news story'],
-    ['forms', '📄', 'Forms & documents', 'upload', 'Upload a form, letter or bill'],
+    ['forms', '📄', 'Forms & documents', 'scan', 'Take or upload a photo of a form, letter or bill'],
     ['social', '💬', 'Social media', 'paste', 'Paste a post or comment'],
     ['all', '✨', 'Everything', 'scan', 'Point at a letter, sign or bill'],
     ['other', '✏️', 'Something else', 'scan', 'Point at a letter, sign or bill']
@@ -750,7 +750,7 @@
       const all = more ? more.text + ' ' + text : text;
       TEXTS.camera = all; SUMMARY.camera = summarize(all);
       S.scan.status = 'done'; S.scan.conf = more ? Math.min(conf, more.scan.conf || conf) : conf; S.scan.pages = more ? more.pages + 1 : 1;
-      S.scan.boxes = more ? null : boxes; S.shotView = S.scan.boxes ? 'picture' : 'text'; if (S.scan.boxes) fx('shot', 1);
+      S.scan.boxes = more ? null : boxes; S.shotView = 'list'; if (S.scan.boxes) fx('shot', 1);
       S.scan.notEnglish = !looksEnglish(all); S.addPage = null; S.textTr = false;
       rememberScan();
       S.explain = true; // show the plain-English summary right away
@@ -1231,7 +1231,7 @@
       <div class="wh-title"><div class="wh-row"><h1>Lens</h1></div></div>
     </header>`;
   const lensSwitch = (mode) => `<div class="lh-switch" role="group" aria-label="How to read something">
-        ${[['scan', 'Scan'], ['upload', 'Upload a photo'], ['paste', 'Paste text']].map(([m, l]) => `<button type="button" class="lh-seg ${mode === m ? 'on' : ''}" data-action="lens-mode" data-v="${m}" aria-pressed="${mode === m}">${l}</button>`).join('')}
+        ${[['scan', 'Photo'], ['paste', 'Paste text']].map(([m, l]) => `<button type="button" class="lh-seg ${mode === m ? 'on' : ''}" data-action="lens-mode" data-v="${m}" aria-pressed="${mode === m}">${l}</button>`).join('')}
       </div>`;
   const camIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>';
 
@@ -1241,7 +1241,7 @@
   const tapIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1"/><path d="M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4.2 15a2 2 0 0 1 3.2-2.4L9 14.5"/></svg>';
   const sparkIcon = '<img src="icons/figma/sparkle.svg" width="19.534" height="20.078" alt="">';
   function viewLens() {
-    const sc = S.scan, mode = S.lensMode;
+    const sc = S.scan, mode = S.lensMode === 'upload' ? 'scan' : S.lensMode; // Photo covers taking one and uploading one
     const reading = sc.status === 'reading', done = sc.status === 'done' && !!TEXTS.camera;
     let card, cta;
     if (reading) {
@@ -1250,41 +1250,46 @@
     } else if (done) {
       const active = S.pending || S.sheet, speaking = S.speaking === 'lens';
       const boxes = sc.img && sc.boxes && sc.boxes.length === tokens().length ? sc.boxes : null;
-      const picture = boxes && S.shotView !== 'text';
+      // Views: List (the hard words, one per row, filling the sheet) and the whole thing (the photo, or the text).
+      const view = S.shotView === 'list' ? 'list' : boxes ? 'picture' : 'text', picture = view === 'picture', other = boxes ? 'picture' : 'text';
       const toks = tokens().map((raw, i) => {
         if (!raw) return '';
         const k = keyOf(raw);
-        const hard = k && isHard(k) && !learned(k);
+        const hard = S.autoHard && k && isHard(k) && !learned(k); // "Mark hard words" in Settings
         const cls = `tok${hard ? ' hard' : ''}${hard && S.seenToks.has(k) ? ' seen' : ''}${active && k === active ? ' on' : ''}${FX.ink === i ? ' ink' : ''}`;
         if (!picture) return `<button type="button" class="${cls}" data-action="word" data-i="${i}">${esc(raw)}</button>`;
         // On the photo: a see-through button over the word itself, a little bigger than the word so it's easy to hit.
         const b = boxes[i], px = Math.min(0.8, b.h * 0.25), py = b.h * 0.3;
         return `<button type="button" class="${cls} hot" data-action="word" data-i="${i}" style="--d:${Math.round(b.y * 6)};left:${(b.x - px).toFixed(2)}%;top:${(b.y - py).toFixed(2)}%;width:${(b.w + 2 * px).toFixed(2)}%;height:${(b.h + 2 * py).toFixed(2)}%">${esc(raw)}</button>`;
       }).join('');
-      let autos = [];
-      if (S.autoHard) { autos = [...new Set(tokens().map(keyOf))].filter((k) => k && PLAIN[k]).slice(0, 8); autos.forEach((k) => makeEntry(k, TEXTS.camera, SCAN_PLACE)); }
-      card = `<div class="lh-card lh-result">
-          <div class="lh-rhead"><span>${ORIGIN_LABEL[sc.origin] || 'Your text'}${sc.pages > 1 ? ` · ${sc.pages} pages` : ''}</span><span class="lh-rspace"></span>${boxes ? `<span class="lh-views" role="group" aria-label="Show as"><button type="button" class="${picture ? 'on' : ''}" data-action="shot-view" data-v="picture" aria-pressed="${!!picture}">Picture</button><button type="button" class="${picture ? '' : 'on'}" data-action="shot-view" data-v="text" aria-pressed="${!picture}">Text</button></span>` : ''}<button type="button" class="lh-clear" data-action="lens-clear">Clear</button></div>
+      // The list: each hard word once, in the order it appears, with a short plain meaning. Tap a row for the full card.
+      const hardKeys = view === 'list' ? [...new Set(tokens().map(keyOf))].filter((k) => k && isHard(k) && !learned(k)).slice(0, 30) : [];
+      hardKeys.forEach((k) => makeEntry(k, TEXTS.camera, SCAN_PLACE));
+      const rows = hardKeys.map((k) => { const e = D[k], wait = !!e.pending || e.meaning === 'Looking up…';
+        return `<li><button type="button" class="lh-row${S.seenToks.has(k) ? ' seen' : ''}${active === k ? ' on' : ''}" data-action="open" data-k="${k}"><span class="lh-rw">${esc(cap(e.word))}</span><span class="lh-rm${wait ? ' wait' : ''}">${esc(wait ? 'Looking up…' : shortMeaning(e.meaning))}</span><span class="go" aria-hidden="true">›</span></button></li>`; }).join('');
+      const notice = sc.notEnglish ? `<div class="lh-notice" role="note"><strong>This may not be English</strong><span>Linger reads printed English. Handwriting and other languages often come out wrong.</span><span class="lh-acts">${S.lang ? `<button type="button" class="link-btn" data-action="text-tr">${S.textTr ? 'Hide the translation' : 'Translate it into ' + esc(langOf(S.lang).own)}</button>` : '<button type="button" class="link-btn" data-action="lang-open">Pick your language to translate it</button>'}${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</span></div>` : '';
+      const important = isImportant(TEXTS.camera) ? importantCard(SUMMARY.camera && SUMMARY.camera.dates) : '';
+      const warn = sc.conf && sc.conf < 60 ? `<div class="lh-warn" role="note"><span>Some words may be wrong. Tap a word to fix it, or take a flatter, brighter photo.</span>${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</div>` : '';
+      const more = `<div class="lh-more">${sc.origin === 'camera' || sc.origin === 'upload' ? '<button type="button" class="link-btn" data-action="add-page">+ Add another page</button>' : ''}${keepScans() && !sc.noKeep ? '<button type="button" class="link-btn lh-forget" data-action="forget-scan">Don’t keep this scan</button>' : '<span class="small">Not kept on this phone</span>'}</div>`;
+      const views = `<span class="lh-views" role="group" aria-label="Show as">${[['list', 'List'], [other, boxes ? 'Photo' : 'Text']].map(([v, l]) => `<button type="button" class="${view === v ? 'on' : ''}" data-action="shot-view" data-v="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</span>`;
+      const head = `<div class="lh-rhead"><span>${ORIGIN_LABEL[sc.origin] || 'Your text'}${sc.pages > 1 ? ` · ${sc.pages} pages` : ''}</span><span class="lh-rspace"></span>${views}<button type="button" class="lh-clear" data-action="lens-clear">Clear</button></div>`;
+      card = view === 'list' ? `<div class="lh-card lh-result lh-listview">
+          ${head}
+          <p class="lh-tip">${hardKeys.length ? `${hardKeys.length} word${hardKeys.length === 1 ? '' : 's'} that may be new to you. Tap one to see what it means here.` : ''}</p>
+          ${notice}
+          ${hardKeys.length ? `<ul class="lh-list">${rows}</ul>` : `<div class="lh-none"><strong>No hard words found</strong><span>Switch to ${boxes ? 'Photo' : 'Text'} to tap any word.</span></div>`}
+          ${S.textTr && S.lang ? textTrBox() : ''}
+          ${important}${warn}${more}
+        </div>` : `<div class="lh-card lh-result">
+          ${head}
           <p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>
-          ${isImportant(TEXTS.camera) ? importantCard(SUMMARY.camera && SUMMARY.camera.dates) : ''}
-          ${sc.notEnglish ? `<div class="lh-notice" role="note"><strong>This may not be English</strong><span>Linger reads printed English. Handwriting and other languages often come out wrong.</span><span class="lh-acts">${S.lang ? `<button type="button" class="link-btn" data-action="text-tr">${S.textTr ? 'Hide the translation' : 'Translate it into ' + esc(langOf(S.lang).own)}</button>` : '<button type="button" class="link-btn" data-action="lang-open">Pick your language to translate it</button>'}${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</span></div>` : ''}
+          ${notice}
           ${picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>` : `<div class="lh-text">${toks}</div>`}
           ${S.textTr && S.lang ? textTrBox() : ''}
-          ${sc.conf && sc.conf < 60 ? `<div class="lh-warn" role="note"><span>Some words may be wrong. Tap a word to fix it, or take a flatter, brighter photo.</span>${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</div>` : ''}
-          <div class="lh-more">${sc.origin === 'camera' || sc.origin === 'upload' ? '<button type="button" class="link-btn" data-action="add-page">+ Add another page</button>' : ''}${keepScans() && !sc.noKeep ? '<button type="button" class="link-btn lh-forget" data-action="forget-scan">Don’t keep this scan</button>' : '<span class="small">Not kept on this phone</span>'}</div>
-          ${autos.length ? `<p class="lh-sub">Hard words here</p><div class="lh-chips">${autos.map((k) => `<button type="button" class="lh-chip" data-action="open" data-k="${k}">${esc(cap(D[k].word))}</button>`).join('')}</div>` : ''}
+          ${important}${warn}${more}
         </div>`;
       cta = `<div class="lh-ctarow"><button type="button" class="btn primary lh-cta" data-action="explain">${sparkIcon}Explain this text</button>
           <button type="button" class="lh-round ${speaking ? 'on' : ''}" data-action="read" ${canSpeak ? '' : 'disabled'} aria-label="${speaking ? 'Stop reading' : 'Read aloud'}">${speaker}</button></div>`;
-    } else if (mode === 'upload') {
-      card = `<label class="lh-card lh-drop" for="photo">
-          <span class="lh-dropic">${imgIcon}</span>
-          <strong>Choose a photo</strong>
-          <span>A letter, sign or bill from your photos</span>
-          ${sc.status === 'error' && sc.origin === 'upload' ? `<span class="lh-err" role="alert">${esc(sc.msg)}</span>` : ''}
-          ${S.addPage ? `<span class="small">Adding page ${S.addPage.pages + 1} to your scan</span>` : ''}
-        </label>`;
-      cta = `<label class="btn primary lh-cta" for="photo">${imgIcon}Choose photo</label>`;
     } else if (mode === 'paste') {
       const clip = !!(navigator.clipboard && navigator.clipboard.readText);
       card = `<div class="lh-card lh-pastecard">
@@ -1294,29 +1299,31 @@
       cta = `<button type="button" class="btn primary lh-cta" id="pasteGo" data-action="paste-go" ${S.pasteDraft.trim() ? '' : 'disabled'}>${sparkIcon}Explain this text</button>`;
     } else {
       const live = sc.status === 'live', corners = '<i class="k k1"></i><i class="k k2"></i><i class="k k3"></i><i class="k k4"></i>';
-      const err = sc.status === 'error' && sc.origin !== 'upload';
+      const err = sc.status === 'error';
       const hint = live ? (S.addPage ? `Page ${S.addPage.pages + 1}: fit the whole page inside the frame` : 'Fit the whole page inside the frame') : '';
       const ce = err && sc.camErr ? CAM_ERR[sc.camErr] : null, rt = err && sc.reason ? RETAKE[sc.reason] : null;
       const settingsHelp = sc.camErr !== 'denied' ? '' : SHELL_BUILD >= 2 ? '<button type="button" class="btn small-btn" data-action="open-settings">Open Settings</button>'
         : BETA && BETA.native ? '<p class="small">Open the Settings app, tap <b>Linger</b>, then turn on <b>Camera</b>.</p>' : '<p class="small">Allow the camera for this site in your browser’s settings (the icon next to the address), then tap Try again.</p>';
       const inside = ce ? `<div class="lh-blocked" role="alert"><strong>${esc(ce[0])}</strong><p>${esc(ce[1])}</p>${settingsHelp}
-            <div class="lh-alt"><button type="button" class="btn small-btn" data-action="lens-mode" data-v="upload">Upload a photo</button><button type="button" class="btn small-btn" data-action="lens-mode" data-v="paste">Paste text</button></div></div>`
+            <div class="lh-alt"><label class="btn small-btn" for="photo">Upload a photo</label><button type="button" class="btn small-btn" data-action="lens-mode" data-v="paste">Paste text</button></div></div>`
         : rt ? `<div class="lh-blocked lh-retake" role="alert">${sc.img ? `<img class="lh-thumb" src="${sc.img}" alt="The photo Linger couldn’t read">` : ''}<strong>${esc(rt[0])}</strong><p>${esc(rt[1])}</p>
-            <div class="lh-alt"><button type="button" class="btn small-btn" data-action="lens-mode" data-v="upload">Upload instead</button>${S.addPage ? '<button type="button" class="btn small-btn" data-action="add-page-cancel">Back to your scan</button>' : ''}</div></div>`
+            ${S.addPage ? '<div class="lh-alt"><button type="button" class="btn small-btn" data-action="add-page-cancel">Back to your scan</button></div>' : ''}</div>`
         : err ? `<div class="lh-empty"><p>${esc(sc.msg)}</p></div>` : '';
       const last = !live && !err && !S.addPage ? lastScan() : null;
       let busy = null; try { busy = Number(localStorage.getItem(SCAN_BUSY) || 0); } catch {}
       const resume = busy && Date.now() - busy < 86400000 && S.scan.status !== 'reading' ? `<div class="lh-resume" role="status"><span><strong>Your last scan didn’t finish</strong><span class="small">The app closed while Linger was reading it.</span></span><button type="button" class="link-btn" data-action="resume-dismiss">OK</button></div>`
         : last && last.text ? `<div class="lh-resume"><span><strong>Your last scan</strong><span class="small">${esc(ORIGIN_LABEL[last.origin] || 'Scan')}${last.pages > 1 ? ` · ${last.pages} pages` : ''} · ${ago(last.at)}</span></span><button type="button" class="btn small-btn" data-action="resume-open">Open</button><button type="button" class="lh-x" data-action="forget-scan" aria-label="Forget your last scan">✕</button></div>` : '';
       card = `${resume}<div class="lh-card">
-          ${live ? '<video id="cam" playsinline muted autoplay></video>' : inside || '<div class="lh-empty"><p>Linger reads it and explains the hard words.</p></div>'}${S.addPage && !err ? '<button type="button" class="link-btn lh-cancel-page" data-action="add-page-cancel">Cancel adding a page</button>' : ''}
+          ${live ? '<video id="cam" playsinline muted autoplay></video>' : inside || '<div class="lh-empty"><p>Take a photo of a letter, sign or bill, or upload one from your phone. Linger reads it and explains the hard words.</p></div>'}${S.addPage && !err ? '<button type="button" class="link-btn lh-cancel-page" data-action="add-page-cancel">Cancel adding a page</button>' : ''}
           ${inside ? '' : `<div class="lh-frame" id="camFrame">${corners}</div>`}
           ${hint ? `<p class="lh-hint">${hint}</p>` : ''}
           ${camCount !== 1 ? `<button type="button" class="lh-flip" data-action="cam-flip" aria-label="Switch to the ${facing === 'environment' ? 'front' : 'back'} camera">${flipIcon}</button>` : ''}
         </div>`;
-      cta = `<button type="button" class="btn primary lh-cta" data-action="${rt ? 'retake' : 'shutter'}">${camIcon}${live ? 'Take photo' : rt ? 'Retake' : err ? 'Try again' : 'Turn on camera'}</button>`;
+      // Photo: take one with the camera, or upload one from the phone. Both go the same way from here.
+      cta = `<div class="lh-ctarow lh-photo-ctas"><button type="button" class="btn primary lh-cta" data-action="${rt && sc.origin !== 'upload' ? 'retake' : 'shutter'}">${camIcon}${live ? 'Take photo' : rt && sc.origin !== 'upload' ? 'Retake' : err && sc.origin !== 'upload' ? 'Try again' : 'Use camera'}</button>
+          <label class="btn white lh-cta lh-upload" for="photo">${imgIcon}Upload photo</label></div>`;
     }
-    const shown = done || reading ? (sc.origin === 'upload' ? 'upload' : sc.origin === 'paste' || sc.origin === 'share' ? 'paste' : 'scan') : mode;
+    const shown = done || reading ? (sc.origin === 'paste' || sc.origin === 'share' ? 'paste' : 'scan') : mode;
     return `<div class="lens-home lh2-home">${lensHero()}
       <div class="body wb lb${done ? ' lb-result' : ''}">
         ${lensSwitch(shown)}
@@ -1341,7 +1348,7 @@
       const size = { 0.9: 'Small', 1: 'Default', 1.15: 'Large', 1.3: 'Largest' }[A11Y.text] || 'Default';
       const on = [A11Y.contrast && 'High contrast', A11Y.motion && 'Reduce motion', A11Y.filter !== 'none' && 'Color filter'].filter(Boolean);
       const rows = [
-        ['reading', ICO.book, 'Reading', `${S.autoHard ? 'Underlines on' : 'Underlines off'} · ${esc(S.lang ? langLabel() : 'Simple English')}`],
+        ['reading', ICO.book, 'Reading', `${S.autoHard ? 'Hard words marked' : 'Hard words not marked'} · ${esc(S.lang ? langLabel() : 'Simple English')}`],
         ['display', ICO.palette, 'Display', `${theme} · ${size} text`],
         ['access', ICO.access, 'Accessibility', on.length ? on.join(', ') : 'Contrast, motion and color filters'],
         ['privacy', ICO.lock, 'Privacy', signedInAs() ? 'Your data, your account and deleting it' : 'What Linger keeps and what it sends']
@@ -2782,6 +2789,7 @@
     shutter: () => { if (S.scan.status === 'live') capture(); else startCamera(); },
     // The Lens switch: picking a mode clears what was read and shows that mode's card.
     'lens-mode': (d) => {
+      if (d.v === 'upload') d = { ...d, v: 'scan' }; // Upload is part of Photo now
       stopSpeaking(); S.pending = null; S.sheet = null; S.explain = false; lensExpand(false);
       if (d.v !== 'scan') pauseCamera();
       const busy = S.scan.status === 'reading';
@@ -2799,7 +2807,7 @@
     },
     'add-page-cancel': () => { const a = S.addPage; if (!a) return; S.addPage = null; pauseCamera(); TEXTS.camera = a.text; S.source = 'camera'; S.scan = a.scan; S.lensMode = a.scan.origin === 'upload' ? 'upload' : 'scan'; },
     'forget-scan': () => { try { localStorage.removeItem(LAST_SCAN); } catch {} if (S.scan.status === 'done') S.scan.noKeep = true; showToast('Not kept. This scan is gone when you clear it or close Linger.'); },
-    'resume-open': () => { const l = lastScan(); if (!l) return; stopSpeaking(); pauseCamera(); TEXTS.camera = l.text; SUMMARY.camera = summarize(l.text); S.source = 'camera'; S.tab = 'lens'; S.scan = { status: 'done', progress: 100, img: null, msg: '', conf: l.conf || 0, origin: l.origin || 'camera', pages: l.pages || 1, notEnglish: !looksEnglish(l.text) }; S.shotView = 'text'; },
+    'resume-open': () => { const l = lastScan(); if (!l) return; stopSpeaking(); pauseCamera(); TEXTS.camera = l.text; SUMMARY.camera = summarize(l.text); S.source = 'camera'; S.tab = 'lens'; S.scan = { status: 'done', progress: 100, img: null, msg: '', conf: l.conf || 0, origin: l.origin || 'camera', pages: l.pages || 1, notEnglish: !looksEnglish(l.text) }; S.shotView = 'list'; },
     'resume-dismiss': () => { try { localStorage.removeItem(SCAN_BUSY); } catch {} },
     'privacy-ok': () => { try { localStorage.setItem(PRIVACY_SEEN, String(Date.now())); } catch {} S.privacy = false; const n = S.privacyNext; S.privacyNext = null; if (n) setTimeout(n, 0); },
     'privacy-keep': () => { try { localStorage.setItem(KEEP_SCANS, keepScans() ? 'no' : 'yes'); if (!keepScans()) localStorage.removeItem(LAST_SCAN); } catch {} },
@@ -2998,7 +3006,7 @@
     }
     Object.keys(D).forEach((k) => { if (D[k].scanned && !isSaved(k)) delete D[k]; });
     TEXTS.camera = cleanText(t); SUMMARY.camera = summarize(TEXTS.camera);
-    S.source = 'camera'; S.scan = { status: 'done', progress: 100, img: null, msg: '', conf: 0, origin };
+    S.source = 'camera'; S.scan = { status: 'done', progress: 100, img: null, msg: '', conf: 0, origin }; S.shotView = 'list';
     S.explain = true; rememberScan();
   }
   S.offline = !navigator.onLine;
@@ -3007,7 +3015,7 @@
   // The iPhone app is older than the newest shell in TestFlight: say so once a day.
   if (SHELL_BUILD && SHELL_BUILD < LATEST_SHELL) { let t = 0; try { t = Number(localStorage.getItem('linger.shellNag') || 0); } catch {} if (Date.now() - t > 86400000) { try { localStorage.setItem('linger.shellNag', String(Date.now())); } catch {} setTimeout(() => { showToast('A newer Linger app is ready in TestFlight', { label: 'Open', action: 'open-testflight' }); render(); }, 2500); } }
   const params = new URLSearchParams(location.search);
-  if (['paste', 'upload', 'scan'].includes(params.get('lens'))) { S.tab = 'lens'; S.lensMode = params.get('lens'); }
+  if (['paste', 'upload', 'scan'].includes(params.get('lens'))) { S.tab = 'lens'; S.lensMode = params.get('lens') === 'paste' ? 'paste' : 'scan'; }
   const shared = [params.get('title'), params.get('text'), params.get('url')].filter(Boolean).join(' ');
   if (shared) { handleText(shared, 'share'); history.replaceState(null, '', location.pathname); }
   { const saved = (() => { try { return localStorage.getItem(SYNC_KEY); } catch { return null; } })(); if (saved) startSync(saved); }
