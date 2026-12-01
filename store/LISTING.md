@@ -33,7 +33,7 @@ UNDERLINE HARD WORDS (OPTIONAL)
 Turn on underlines to mark words outside the most common 10,000, plus legal, lease and billing words. Choose how many words to underline.
 
 ASK LINGER
-Click the ✦ button on any page to ask questions about it: "What is this page about?", "What do I need to do, and by when?" or "Help me decide what to do." Answers are in plain English, or in your language.
+Click the round Linger button on any page to ask questions about it: "What is this page about?", "What do I need to do, and by when?" or "Help me decide what to do." Answers are in plain English, or in your language.
 
 EXPLAIN THIS PAGE
 Get a short summary of what a letter, bill or form wants from you, with key dates and amounts.
