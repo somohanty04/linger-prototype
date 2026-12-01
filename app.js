@@ -1160,7 +1160,7 @@
       // The English check comes first, as its own card with a button, so people who don't know their level find it.
       const picked = o.level && o.level !== 'unsure' ? o.level : '';
       body = `<div class="onb-why" role="note"><strong>Why Linger asks</strong>
-          <ul><li>It decides <b>which words get underlined</b>, so you don’t see every word marked, or miss the hard ones.</li>
+          <ul><li>It decides <b>which words get marked</b>, so you don’t see every word marked, or miss the hard ones.</li>
           <li>It sets <b>how simply</b> meanings and summaries are written.</li>
           <li>It picks <b>which words to practice</b> in Review.</li></ul>
           <span>It isn’t a grade. Nobody else sees it, and you can change it anytime.</span></div>
@@ -1238,6 +1238,7 @@
   // Lens: one screen. The switch changes what's in the card (camera, a photo picker or a text box), and whatever
   // Linger reads shows up in that same card, so there are no extra pages or pop-ups to find your way back from.
   const imgIcon = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L6 21"/></svg>';
+  const tapIcon = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11V5a2 2 0 0 1 4 0v5"/><path d="M13 10a2 2 0 0 1 4 0v1"/><path d="M17 11a2 2 0 0 1 4 0v3a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.6-2.8L4.2 15a2 2 0 0 1 3.2-2.4L9 14.5"/></svg>';
   const sparkIcon = '<img src="icons/figma/sparkle.svg" width="19.534" height="20.078" alt="">';
   function viewLens() {
     const sc = S.scan, mode = S.lensMode;
@@ -1264,10 +1265,10 @@
       if (S.autoHard) { autos = [...new Set(tokens().map(keyOf))].filter((k) => k && PLAIN[k]).slice(0, 8); autos.forEach((k) => makeEntry(k, TEXTS.camera, SCAN_PLACE)); }
       card = `<div class="lh-card lh-result">
           <div class="lh-rhead"><span>${ORIGIN_LABEL[sc.origin] || 'Your text'}${sc.pages > 1 ? ` · ${sc.pages} pages` : ''}</span><span class="lh-rspace"></span>${boxes ? `<span class="lh-views" role="group" aria-label="Show as"><button type="button" class="${picture ? 'on' : ''}" data-action="shot-view" data-v="picture" aria-pressed="${!!picture}">Picture</button><button type="button" class="${picture ? '' : 'on'}" data-action="shot-view" data-v="text" aria-pressed="${!picture}">Text</button></span>` : ''}<button type="button" class="lh-clear" data-action="lens-clear">Clear</button></div>
-          <p class="lh-tip">Tap a word. Press and drag across words to explain a phrase.</p>
+          <p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>
           ${isImportant(TEXTS.camera) ? importantCard(SUMMARY.camera && SUMMARY.camera.dates) : ''}
           ${sc.notEnglish ? `<div class="lh-notice" role="note"><strong>This may not be English</strong><span>Linger reads printed English. Handwriting and other languages often come out wrong.</span><span class="lh-acts">${S.lang ? `<button type="button" class="link-btn" data-action="text-tr">${S.textTr ? 'Hide the translation' : 'Translate it into ' + esc(langOf(S.lang).own)}</button>` : '<button type="button" class="link-btn" data-action="lang-open">Pick your language to translate it</button>'}${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</span></div>` : ''}
-          ${picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}</div>` : `<div class="lh-text">${toks}</div>`}
+          ${picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>` : `<div class="lh-text">${toks}</div>`}
           ${S.textTr && S.lang ? textTrBox() : ''}
           ${sc.conf && sc.conf < 60 ? `<div class="lh-warn" role="note"><span>Some words may be wrong. Tap a word to fix it, or take a flatter, brighter photo.</span>${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</div>` : ''}
           <div class="lh-more">${sc.origin === 'camera' || sc.origin === 'upload' ? '<button type="button" class="link-btn" data-action="add-page">+ Add another page</button>' : ''}${keepScans() && !sc.noKeep ? '<button type="button" class="link-btn lh-forget" data-action="forget-scan">Don’t keep this scan</button>' : '<span class="small">Not kept on this phone</span>'}</div>
@@ -1356,8 +1357,8 @@
     let body = '';
     if (sec === 'reading') body = `
       <div class="card">
-        <div class="switch-row"><div><strong>Underline hard words</strong><span class="small">Words that may be hard for your level get a dotted underline</span></div>
-          <button type="button" class="switch" role="switch" aria-label="Underline hard words" aria-checked="${S.autoHard}" data-action="auto"></button></div>
+        <div class="switch-row"><div><strong>Mark hard words</strong><span class="small">Words that may be hard for your level are marked in blue</span></div>
+          <button type="button" class="switch" role="switch" aria-label="Mark hard words" aria-checked="${S.autoHard}" data-action="auto"></button></div>
       </div>
       <div class="card">
         <div class="switch-row"><div><strong>AI explanations</strong><span class="small">What a word means in its sentence, from Claude (an AI by Anthropic). Sends the word or highlight and its sentence to Linger’s server. Also used to translate when your phone can’t, and to make new city guides.</span></div>
@@ -2418,7 +2419,7 @@
           ${S.lang ? `<div class="small">Also in ${esc(langLabel())}. <button type="button" class="link-btn" data-action="lang-open">Change</button></div>` : ''}
           ${s.dates.length ? `<div style="display: flex; flex-direction: column; gap: 6px"><div class="label" style="color: var(--muted)">Key dates</div><div class="dates" style="--n:${s.points.length}">${s.dates.map((d, di) => `<span class="date" style="--i:${di}">${/^\s*\$/.test(d) ? '' : calIcon}${esc(d)}</span>`).join('')}</div></div>` : ''}
           ${S.source === 'camera' && isImportant(TEXTS.camera) ? importantCard([]) : ''}
-          <div class="small">${esc(s.note)} ${n} words on this page are underlined. Tap one for its meaning.</div>
+          <div class="small">${esc(s.note)} ${n} words on this page are marked in blue. Tap one for its meaning.</div>
           <button type="button" class="btn primary" data-action="close">Got it</button></div></div>`;
     }
     if (S.calOpen && S.tab === 'words') html += monthSheet(savedOn());
@@ -2645,6 +2646,7 @@
   const actions = {
     tab: (d) => { stopSpeaking(); closeCamera(); S.tab = d.tab; S.pending = null; S.sheet = null; S.explain = false; },
     word: (d) => {
+      if (S.scan) S.scan.tapped = true; // the "Tap a word" label on the photo has done its job
       S.sheetI = Number(d.i); S.fixing = false;
       fx('ink', Number(d.i));
       const raw = tokens()[Number(d.i)];
