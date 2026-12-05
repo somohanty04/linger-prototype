@@ -335,10 +335,6 @@
     .wc-a { padding: 10px 12px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-size: 15px; font-weight: 500; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .wc-a.wait { color: #5B6070; font-style: italic; }
     .wc-a.err { background: #FFE7DF; color: #A81F64; }
-    .wc-quick { display: flex; flex-wrap: wrap; gap: 4px; }
-    .wc-quick[hidden] { display: none; }
-    .wc-quick button { height: 32px; padding: 0 14px; border: 1px solid #B1B7FF; border-radius: 99px; background: #FFFFFF; color: #1F2AA8; font-size: 13px; font-weight: 600; cursor: pointer; }
-    .wc-quick button:hover { background: #F6F7FF; }
     .wc-ask { display: flex; align-items: center; gap: 6px; margin: 0; }
     .wc-ask input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 2px solid #C4C8D4; border-radius: 99px; background: #FFFFFF; color: #252A39; font-size: 15px; font-weight: 600; }
     .wc-ask input::placeholder { color: #6B7080; }
@@ -346,7 +342,7 @@
     .wc-ask button { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; cursor: pointer; }
     .wc-ask button:disabled { opacity: .5; cursor: default; }
     .wc-ask button svg { width: 22px; height: 22px; display: block; }
-    .wc-ask button:focus-visible, .wc-quick button:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
+    .wc-ask button:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
     /* Whole-page translation bar */
     .tbar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 99px; background: linear-gradient(90deg, #1F2DA8, #5464D9); color: #FFFFFF; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(16, 20, 80, 0.3); font-family: 'Linger Figtree', 'Figtree', system-ui, sans-serif; }
     .tbar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -792,15 +788,13 @@
     try { const r = await fetch(window.LINGER_AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.ok ? await r.json() : { error: 'failed' }; }
     catch { return { error: 'failed' }; }
   }
-  const QUICK = ['Say it more simply', 'Give me an example'];
   function replyBox({ isCur, topic, seed, context, rect }) {
     const el = card && card.querySelector('#reply');
     if (!el) return;
     if (S.aiConsent === 'no' || S.aiOn === false) { el.hidden = true; return; } // the reader chose no AI
     el.hidden = false;
     el.innerHTML = `<div class="wc-thread" aria-live="polite"></div>
-      <div class="wc-quick">${QUICK.map((q) => `<button type="button">${esc(q)}</button>`).join('')}</div>
-      <form class="wc-ask"><input type="text" maxlength="300" placeholder="Still confused? Ask a question…" aria-label="Ask a question about ${esc(topic.length > 40 ? topic.slice(0, 40) + '…' : topic)}"><button type="submit" aria-label="Send">${ICON_UP}</button></form>`;
+      <form class="wc-ask"><input type="text" maxlength="300" placeholder="Still confused? Ask for an example…" aria-label="Ask a question about ${esc(topic.length > 40 ? topic.slice(0, 40) + '…' : topic)}"><button type="submit" aria-label="Send">${ICON_UP}</button></form>`;
     const thread = el.querySelector('.wc-thread'), input = el.querySelector('input'), btn = el.querySelector('button[type=submit]');
     const hist = [];
     let busy = false;
@@ -811,7 +805,6 @@
       if (!q || busy || !isCur()) return;
       if (!aiOK()) { card.querySelector('#note').textContent = 'Allow AI explanations above to ask Linger a question.'; return; }
       busy = true; btn.disabled = true; input.value = '';
-      el.querySelector('.wc-quick').hidden = true;
       bubble('wc-q', q);
       const wait = bubble('wc-a wait', '✦ Thinking…');
       place(card, rect()); scrollDown();
@@ -832,7 +825,6 @@
       input.focus({ preventScroll: true });
     }
     el.querySelector('form').onsubmit = (e) => { e.preventDefault(); go(input.value); };
-    el.querySelectorAll('.wc-quick button').forEach((b) => { b.onclick = () => go(b.textContent); });
     // Typing in the box must not trigger the page's own keyboard shortcuts.
     ['keydown', 'keyup', 'keypress'].forEach((t) => input.addEventListener(t, (e) => e.stopPropagation()));
   }
