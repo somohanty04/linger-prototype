@@ -1366,7 +1366,7 @@
       const st = acctState();
       if (!o.edit && st && st.auth === 'out') body += '<p class="onb-have">Used Linger on another device? <button type="button" class="link-btn" data-action="onb-signin">Sign in</button></p>';
     } else if (step === 1) {
-      title = 'Which languages do you speak?'; sub = 'Linger always teaches the English, and shows meanings in your languages too.';
+      title = 'What are your native languages?'; sub = 'Pick up to 3. They show first whenever you choose a language, here and in the Chrome extension. Linger always teaches the English too.';
       const chips = o.langs.map((c) => { const l = langOf(c); return `<span class="onb-chip" lang="${esc(c)}" dir="auto">${esc(l.own)}<button type="button" data-action="onb-lang" data-v="${esc(c)}" aria-label="Remove ${esc(l.name)}">✕</button></span>`; }).join('');
       const q = o.q.trim().toLowerCase();
       const list = LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)));

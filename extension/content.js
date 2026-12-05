@@ -61,7 +61,8 @@
     return stems.some((s) => s.length > 2 && COMMON.has(s));
   };
   // hard = not among the ~10,000 most common words, or a formal word Linger knows (unless it's very common).
-  // "How many words to underline" (menu, density) moves the lines: Fewer keeps only long rare words and Linger's formal
+  // The reader's English level (menu or phone setup: beginner → more, intermediate → normal, advanced → fewer; see
+  // LINGER_LEVELS in langs.js) sets density, which moves the lines: Fewer keeps only long rare words and Linger's formal
   // words outside the top 6,000; More also takes shorter rare words, formal words from the top 1,200 on, and long
   // words from the rarest part of the 10,000 list (rank 7,000+). Slang is always underlined: it's local, not rare.
   const DENSITY = { fewer: { known: 6000, minLen: 8, tail: Infinity }, normal: { known: 2500, minLen: 6, tail: Infinity }, more: { known: 1200, minLen: 5, tail: 7000 } };
@@ -80,7 +81,7 @@
   }
 
   // ---------- settings ----------
-  const S = { off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' };
+  const S = { off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal', myLangs: [] };
   // AI explanations (Claude) are off until the reader explicitly allows them. aiConsent records that choice ('yes' or
   // 'no') separately from the on/off switch (aiOn): an older aiOn: true is not consent. Nothing goes to Claude without both.
   const aiOK = () => S.aiConsent === 'yes' && S.aiOn === true;
@@ -150,7 +151,7 @@
     if (S.swap) scheduleSwap();
     if (count > 40) densityTip();
   }
-  // The first page with more than 40 underlines gets a one-time tip about "How many words to underline" (densityTip
+  // The first page with more than 40 underlines gets a one-time tip about "My English level" (densityTip
   // in chrome.storage remembers it was shown, on every site). Only with underlines showing, not on Fewer already.
   let tipAsked = false;
   function densityTip() {
@@ -161,7 +162,7 @@
       try { chrome.storage.local.set({ densityTip: true }); } catch {}
       attach();
       const t = document.createElement('div'); t.className = 'dtip';
-      t.innerHTML = '<span role="status">Lots of underlines? Choose <b>Fewer</b> in the Linger menu, under How many words to underline.</span><button type="button" aria-label="Dismiss tip">Got it</button>';
+      t.innerHTML = '<span role="status">Lots of underlines? Set <b>My English level</b> in the Linger menu, and Linger marks only the words that are hard for you.</span><button type="button" aria-label="Dismiss tip">Got it</button>';
       t.querySelector('button').onclick = () => t.remove();
       layer.appendChild(t);
       setTimeout(() => t.remove(), 20000);
@@ -588,8 +589,12 @@
   // A small language menu in the card's blue header: pick or switch the language right there (it also becomes
   // "My language"). The translation itself shows in the card's body.
   function langMenu(to) {
-    const opts = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en')
-      .map((l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}${l.own !== l.name ? ` title="${esc(l.name)}"` : ''}>${esc(l.own)}</option>`).join('');
+    // The reader's own languages (from setup, in the menu or the phone app) come first, so they're quick to find.
+    const all = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en'), mine = (Array.isArray(S.myLangs) ? S.myLangs : []).filter((c) => all.some((l) => l.code === c));
+    const opt = (l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}${l.own !== l.name ? ` title="${esc(l.name)}"` : ''}>${esc(l.own)}</option>`;
+    const opts = mine.length
+      ? `<optgroup label="Your languages">${mine.map((c) => opt(all.find((l) => l.code === c))).join('')}</optgroup><optgroup label="All languages">${all.filter((l) => !mine.includes(l.code)).map(opt).join('')}</optgroup>`
+      : all.map(opt).join('');
     return `<label class="wc-hl-lang" title="${to ? 'Change the translation language' : 'Translate into your language'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="trLang" aria-label="${to ? 'Change the translation language' : 'Translate into your language'}">
       <option value="">${to ? 'English only' : 'Translate'}</option>${opts}</select></label>`;
   }
@@ -1822,7 +1827,7 @@
   }
   const TOUR_S = { off: false, paused: [], highlight: true, swap: '', density: 'normal', bigger: false };
   if (api) {
-    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' }, (v) => { Object.assign(S, v, TOUR ? TOUR_S : {}); apply(); });
+    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal', myLangs: [] }, (v) => { Object.assign(S, v, TOUR ? TOUR_S : {}); apply(); });
     chrome.storage.onChanged.addListener((ch) => {
       if (dead) return;
       if (ch.saved && card && card.dataset.key) bookmark(card, (ch.saved.newValue || []).some((x) => x.key === card.dataset.key), card.dataset.label || 'this');

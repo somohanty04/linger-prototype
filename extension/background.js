@@ -7,7 +7,7 @@ const ID_HOST = EMU ? 'http://127.0.0.1:9099/identitytoolkit.googleapis.com' : '
 const TOKEN_HOST = EMU ? 'http://127.0.0.1:9099/securetoken.googleapis.com' : 'https://securetoken.googleapis.com';
 const DOC = (code) => `${FS_HOST}/v1/projects/${FIREBASE.projectId}/databases/(default)/documents/pairs/${code}`;
 
-importScripts('dict.js');
+importScripts('dict.js', 'langs.js');
 
 // Meaning and an example sentence from Wiktionary.
 const dictCache = new Map();
@@ -231,6 +231,38 @@ async function acctMessage(msg) {
   return { ok: false };
 }
 
+// ---------- Setup: English level and native languages, shared with the phone app ----------
+// The phone app keeps its onboarding answers in users/{uid}.prefs ({ reads, level, test, lang, langs, at }). Whichever
+// side changed them last wins (prefs.at there, prefsAt here). This side only writes level, langs, lang and at, so the
+// phone's other answers stay as they are. Here: level (sets density, how many words get underlined), myLangs (shown
+// first in every language dropdown) and transLang (the card language; the first native language if none is picked).
+const okLangs = (a) => [...new Set((Array.isArray(a) ? a : []).filter((c) => typeof c === 'string' && c !== 'en' && self.lingerLang(c)))].slice(0, 3);
+const numOf = (f) => (f ? Number(f.integerValue ?? f.doubleValue ?? 0) || 0 : 0);
+async function syncPrefs(a) {
+  const st = await chrome.storage.local.get({ level: '', myLangs: [], prefsAt: 0, transLang: '' });
+  const r = await fetch(`${FS}/users/${a.uid}`, { headers: { Authorization: 'Bearer ' + a.idToken } });
+  if (!r.ok && r.status !== 404) throw new Error('firestore ' + r.status);
+  const j = r.ok ? await r.json() : {};
+  const p = (j.fields && j.fields.prefs && j.fields.prefs.mapValue && j.fields.prefs.mapValue.fields) || null;
+  const at = numOf(p && p.at);
+  if (p && at > st.prefsAt) {
+    const lv = unstr(p.level) === 'unsure' ? 'intermediate' : unstr(p.level); // the phone reads "not sure" as intermediate
+    const level = self.LINGER_LEVELS.some((l) => l.id === lv) ? lv : '';
+    const list = p.langs && p.langs.arrayValue ? (p.langs.arrayValue.values || []).map(unstr) : unstr(p.lang) ? [unstr(p.lang)] : [];
+    const myLangs = okLangs(list);
+    await chrome.storage.local.set({ level, myLangs, prefsAt: at, ...(level ? { density: self.lingerLevelDensity(level) } : {}),
+      ...(!st.transLang && myLangs[0] ? { transLang: myLangs[0] } : {}) });
+    return;
+  }
+  if (st.prefsAt > at && (st.level || st.myLangs.length)) {
+    const langs = okLangs(st.myLangs), fields = { langs: { arrayValue: { values: langs.map((c) => ({ stringValue: c })) } }, lang: { stringValue: langs[0] || '' }, at: { integerValue: String(st.prefsAt) } };
+    if (st.level) fields.level = { stringValue: st.level };
+    const mask = Object.keys(fields).map((k) => 'updateMask.fieldPaths=' + encodeURIComponent('prefs.' + k)).join('&');
+    const w = await fetch(`${FS}/users/${a.uid}?${mask}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + a.idToken }, body: JSON.stringify({ fields: { prefs: { mapValue: { fields } } } }) });
+    if (!w.ok) throw new Error('firestore ' + w.status);
+  }
+}
+
 // ---------- Two-way sync of saved words ----------
 // The signed-in account's words (users/{uid}/words) are the source of truth; a paired phone's pairs/{code}.words is
 // kept in step the same way. This laptop's list (chrome.storage.local "saved") is the offline copy.
@@ -345,6 +377,7 @@ function syncNow(reason) {
           saved = r.saved; acctSynced[a.uid] = [...r.seen]; acctDeleted[a.uid] = [...r.pending];
           out.added += r.added; out.dropped += r.dropped; out.uploaded += r.uploaded;
         } catch { out.ok = false; } // offline or Firestore busy: try again on the next sync
+        try { await syncPrefs(a); } catch {} // level and languages: tried again on the next sync
       }
     }
     if (st.pairCode) {

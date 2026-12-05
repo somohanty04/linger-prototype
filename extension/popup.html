@@ -77,6 +77,11 @@
       <span class="txt"><b>Linger button</b></span><input type="checkbox" id="assistant" aria-describedby="assistantWhat"><i></i>
       <span class="sr" id="assistantWhat">Shows the Ask Linger button on every page</span>
     </label>
+    <button type="button" class="row go" id="setupOpen">
+      <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></span>
+      <span class="txt line"><b>Level &amp; languages</b><small id="setupLabel" translate="no"></small></span>
+      <svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+    </button>
     <label class="row pick">
       <span class="ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
       <span class="txt"><b>My language</b></span>
@@ -117,6 +122,25 @@
   <div class="view-top"><button type="button" class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="savedH">Saved words</h2></div>
   <ul id="saved" translate="no"></ul>
   <a class="btn wide" href="https://somohanty04.github.io/linger-prototype/" target="_blank" rel="noopener">Open the Linger app ↗</a>
+</section>
+
+<!-- Second screen: English level and native languages (the same setup as the phone app, shared through the account) -->
+<section class="view" id="setupView" aria-labelledby="setupH" hidden>
+  <div class="view-top"><button type="button" class="back" data-back aria-label="Back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button><h2 id="setupH">Level &amp; languages</h2></div>
+  <p class="hint" id="setupWelcome" hidden><b>Welcome to Linger!</b> Two quick questions, so Linger fits you.</p>
+  <div class="card setup">
+    <p class="setup-q" id="levelQ">Your English level</p>
+    <p class="hint">Linger underlines the words that are hard at your level.</p>
+    <div class="setup-list" id="levelList" role="radiogroup" aria-labelledby="levelQ"></div>
+  </div>
+  <div class="card setup">
+    <p class="setup-q" id="langsQ">Your native languages</p>
+    <p class="hint">Pick up to 3. They show first in every language menu, so you find them fast.</p>
+    <div class="setup-chips" id="langChips" translate="no"></div>
+    <input id="langFind" type="search" placeholder="Search languages" aria-label="Search languages" autocomplete="off">
+    <div class="setup-list langs" id="langList" role="group" aria-labelledby="langsQ" translate="no"></div>
+  </div>
+  <p class="hint" id="setupSync"></p>
 </section>
 
 <!-- Second screen: sync with your phone -->
