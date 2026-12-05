@@ -2050,3 +2050,16 @@ html[data-theme="dark"] .tr-prog { background: #1E2230; color: #F2F3F8; }
 html[data-theme="dark"] .tr-prog-bar { background: #2E3450; }
 .lh-rm .lh-trfirst { display: block; margin: 0; font-size: calc(15px * var(--ts, 1)); font-weight: 600; color: var(--ink); }
 .lh-rm .lh-listen { display: block; margin-top: 2px; font-size: calc(12.5px * var(--ts, 1)); color: var(--muted); }
+
+/* "Previous scans" under the Photo / Paste text switch: opens the full list */
+.lh-prev { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 8px 14px 8px 10px; border: 1px solid var(--line); border-radius: 16px; background: #FFFFFF; color: var(--indigo-900); font: 700 calc(16px * var(--ts, 1))/1.2 var(--font); text-align: left; cursor: pointer; box-shadow: 0 1px 4px rgba(20, 22, 31, 0.05); }
+.lh-prev:active { transform: scale(0.99); }
+.lh-prev-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: var(--indigo-50); flex: none; }
+.lh-prev-ic svg { width: 20px; height: 20px; }
+.lh-prev-t { flex: 1; min-width: 0; }
+.lh-prev-n { min-width: 26px; padding: 2px 8px; border-radius: 99px; background: var(--indigo-100); font-size: calc(13px * var(--ts, 1)); text-align: center; }
+.lh-prev > svg { flex: none; color: var(--muted); }
+.lh-prev:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
+html[data-theme="dark"] .lh-prev { background: #1B1E2E; border-color: #2E3450; color: #DDE1FF; }
+html[data-theme="dark"] .lh-prev-ic { background: #262B42; }
+html[data-theme="dark"] .lh-prev-n { background: #2E3450; }
