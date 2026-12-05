@@ -50,7 +50,7 @@ const UI = {};
 const L = (t) => UI[t] || t;
 const EXTRA = ['Remove', 'Not available here', 'Reload this page to start Linger here.', 'Reload this page to use the new version of Linger.', 'The code has 12 letters and numbers.', 'Checking…',
   'Couldn’t reach Linger. Check your internet connection.', 'Show the original page', 'Translate this page', 'Starting…', 'Couldn’t translate this page. Reload it and try again.',
-  'Click on an underlined word, then the bookmark icon.', 'in my language (pick one above)', 'On', 'Off', 'Reload this page to use Ask Linger.', 'Ask Linger needs AI explanations turned on.', 'Linger is off for this site, so the ✦ button is hidden.', 'Linger is off on every website. Turn on the Linger switch to use it.', 'The ✦ button should be at the bottom right of this page. If it isn’t, reload the page.',
+  'Click on an underlined word, then the bookmark icon.', 'in my language (pick one above)', 'On', 'Off', 'Reload this page to use Ask Linger.', 'Ask Linger needs AI explanations turned on.', 'Linger is off for this site, so the Linger button is hidden.', 'Linger is off on every website. Turn on the Linger switch to use it.', 'The Linger button should be at the bottom right of this page. If it isn’t, reload the page.',
   ...Object.values(PAIR_MSG), 'Sending…', 'Thanks. The Linger team will look at this site.', 'Couldn’t send it. You’re offline: connect to the internet and try again.', 'Couldn’t send it right now. Try again in a minute.'];
 async function localize(lang) {
   if (!lang || lang === 'en') return;
@@ -126,7 +126,7 @@ async function localize(lang) {
   // Why the ✦ Ask Linger button isn't on the page.
   const askWhy = () => {
     const why = status && status.ask, el = $('askWhy');
-    const text = why === 'ai-off' ? 'Ask Linger needs AI explanations turned on.' : why === 'all-off' ? 'Linger is off on every website. Turn on the Linger switch to use it.' : why === 'site-off' ? 'Linger is off for this site, so the ✦ button is hidden.' : why === 'missing' ? 'The ✦ button should be at the bottom right of this page. If it isn’t, reload the page.' : '';
+    const text = why === 'ai-off' ? 'Ask Linger needs AI explanations turned on.' : why === 'all-off' ? 'Linger is off on every website. Turn on the Linger switch to use it.' : why === 'site-off' ? 'Linger is off for this site, so the Linger button is hidden.' : why === 'missing' ? 'The Linger button should be at the bottom right of this page. If it isn’t, reload the page.' : '';
     el.hidden = !text; el.textContent = L(text);
   };
 

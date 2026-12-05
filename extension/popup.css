@@ -31,6 +31,10 @@ h2 { margin: 0; padding: 10px 16px 4px; font-size: 12px; font-weight: 800; line-
 .act svg { width: 16px; height: 16px; padding: 6px; box-sizing: content-box; border-radius: 8px; background: var(--indigo-100); color: var(--indigo-900); }
 .act.primary { border-color: transparent; background: linear-gradient(135deg, #5362FF, #2B39B2); color: #FFFFFF; }
 .act.primary svg { background: rgba(255, 255, 255, .18); color: #FFFFFF; }
+/* The Linger logo, on the same dark blue as the Ask Linger button on pages, so the two look alike. */
+.act img.logo-ic, .ico.logo { background: linear-gradient(135deg, #1F2DA8, #4451E0); }
+.act img.logo-ic { display: block; flex: none; width: 20px; height: 20px; padding: 4px; box-sizing: content-box; border-radius: 8px; }
+.ico.logo img { display: block; }
 .act:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 4px 14px rgba(31, 42, 168, .16); }
 .act:disabled { opacity: .5; cursor: default; }
 .act:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }

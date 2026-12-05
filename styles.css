@@ -606,7 +606,41 @@ a.share-card { text-decoration: none; color: inherit; }
 .lh-rhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: calc(18px * var(--ts, 1)); color: var(--muted); }
 .lh-clear { height: 28px; padding: 0 2px; border: 0; background: none; color: var(--indigo-600); font: 700 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); cursor: pointer; }
 .lh-text { display: flex; flex-wrap: wrap; align-items: baseline; font-size: calc(17px * var(--ts, 1)); font-weight: 500; line-height: calc(30px * var(--ts, 1)); color: var(--ink-2); }
-.lh-text .tok { padding: 0 2px; }
+.lh-text .tok { padding: 0 2px; cursor: pointer; }
+/* Text view: hard words are blue chips (seen ones calm down to an outline); any word turns light blue when pressed */
+.lh-text { row-gap: 4px; }
+.lh-text .tok:active { background: var(--indigo-100); }
+.lh-text .tok.hard { margin: 0 1px; padding: 0 7px; text-decoration: none; border-radius: 8px; background: var(--indigo-100); color: var(--indigo-900); font-weight: 700; box-shadow: inset 0 -2px 0 var(--indigo-300); }
+.lh-text .tok.hard.seen { background: transparent; font-weight: 600; box-shadow: inset 0 0 0 1px var(--indigo-300); }
+.lh-text .tok.on, .lh-text .tok.on.ink { animation: none; background: var(--indigo-fill); color: #FFFFFF; box-shadow: none; }
+html[data-contrast="high"] .lh-text .tok.hard { box-shadow: inset 0 0 0 2px var(--indigo-900); }
+/* Photo mode: take a photo or upload one, side by side */
+.lh-photo-ctas .btn.lh-cta { flex: 1; width: auto; min-width: 0; padding: 0 12px; font-size: calc(15px * var(--ts, 1)); white-space: nowrap; }
+.btn.white.lh-cta.lh-upload { height: 49px; gap: 8px; border: 2px solid var(--indigo-300); background: var(--surface); color: var(--indigo-900); font-weight: 600; }
+.btn.white.lh-cta.lh-upload svg { flex: none; }
+.btn.white.lh-cta.lh-upload:active { transform: scale(0.98); }
+/* Result, List view: the hard words fill the white sheet, one row each (word chip, short meaning, arrow) */
+.lh-card.lh-result.lh-listview { padding: 2px 0 8px; border: 0; border-radius: 0; background: transparent; }
+.lh-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.lh-row { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
+.lh-row:active { background: var(--indigo-50); }
+.lh-rw { flex: none; max-width: 48%; padding: 7px 12px; border-radius: 10px; background: var(--indigo-100); color: var(--indigo-900); font: 700 calc(16px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); box-shadow: inset 0 -2px 0 var(--indigo-300); overflow-wrap: anywhere; }
+.lh-rm { flex: 1; min-width: 0; font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(19px * var(--ts, 1)); color: var(--ink-2); }
+.lh-rm.wait { color: var(--muted); font-style: italic; }
+.lh-row .go { flex: none; color: var(--indigo-600); font-size: calc(22px * var(--ts, 1)); line-height: 1; }
+/* Each row: the word and its meaning open the card; Save sits on the right */
+.lh-li { display: flex; align-items: center; gap: 6px; padding-right: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: border-color 0.12s; }
+.lh-li .lh-row { flex: 1; min-width: 0; padding-right: 4px; border: 0; background: transparent; }
+.lh-li .lh-row:active { background: var(--indigo-50); }
+.lh-li.seen .lh-rw { background: transparent; box-shadow: inset 0 0 0 1px var(--indigo-300); }
+.lh-li.on { border-color: var(--indigo-fill); box-shadow: 0 0 0 1px var(--indigo-fill); }
+html[data-contrast="high"] .lh-rw { box-shadow: inset 0 0 0 2px var(--indigo-900); }
+.lh-none { display: flex; flex-direction: column; gap: 4px; padding: 20px 16px; border: 1px dashed var(--indigo-300); border-radius: 14px; text-align: center; color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
+.lh-none strong { color: var(--ink-2); font-size: calc(15px * var(--ts, 1)); }
+.lh-listview .lh-tip:empty { display: none; }
+/* List / Photo (or Text): the main way to move between the two, so a little bigger than a tag */
+.lh-rhead .lh-views button { height: 32px; padding: 0 14px; font-size: calc(13px * var(--ts, 1)); }
+.lh-listview .imp-card, .lh-listview .lh-warn { margin-top: 14px; }
 .lh-warn { margin: 10px 0 0; font-size: calc(13px * var(--ts, 1)); font-weight: 600; line-height: calc(18px * var(--ts, 1)); color: #A81F64; }
 .lh-sub { margin: 14px 0 8px; font-size: calc(13px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
 .lh-chips { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -1008,16 +1042,24 @@ label.btn.lh-cta { cursor: pointer; }
 .lh-shot img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Each word is a see-through button over the picture. The word stays in the button for screen readers. */
 .lh-shot .tok.hot { position: absolute; box-sizing: border-box; padding: 0; border-radius: 4px; color: transparent; font-size: calc(1px * var(--ts, 1)); line-height: calc(1px * var(--ts, 1)); overflow: hidden; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lh-shot .tok.hot:active { background: rgba(83, 98, 255, 0.18); }
-/* Hard words glow like a highlighter pen; once looked at they calm down to an underline */
-.lh-shot .tok.hot.hard { text-decoration: none; background: rgba(255, 196, 61, 0.34); box-shadow: inset 0 -2px 0 rgba(214, 140, 0, 0.75); mix-blend-mode: multiply; }
-.lh-shot .tok.hot.hard.seen { background: rgba(255, 196, 61, 0.12); box-shadow: inset 0 -2px 0 rgba(184, 110, 0, 0.45); }
-.lh-shot .tok.hot.on { background: rgba(255, 190, 70, 0.45); box-shadow: 0 0 0 2px rgba(255, 166, 0, 0.9); mix-blend-mode: multiply; }
+.lh-shot .tok.hot:active { background: rgba(83, 98, 255, 0.3); }
+/* The words have to look tappable: in testing, 4/4 weren't sure what the marks meant and P10 thought the scan was
+   just a picture. Every word gets a light blue box; hard words are filled blue with a blue line under them (like a
+   link), and once looked at they calm down to an outline. */
+.lh-shot .tok.hot { background: rgba(83, 98, 255, 0.07); box-shadow: inset 0 0 0 1px rgba(83, 98, 255, 0.45); mix-blend-mode: multiply; }
+.lh-shot .tok.hot.hard { text-decoration: none; background: rgba(83, 98, 255, 0.24); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0.9), inset 0 -3px 0 #4451E0; }
+.lh-shot .tok.hot.hard.seen { background: rgba(83, 98, 255, 0.08); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0.6); }
+.lh-shot .tok.hot.on { background: rgba(83, 98, 255, 0.38); box-shadow: 0 0 0 2px #4451E0; }
+/* Until they tap a word: a label on the picture itself, so it doesn't read as a plain photo */
+.lh-shot-hint { position: absolute; left: 50%; bottom: 10px; z-index: 2; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px 0 11px; border-radius: 99px; background: rgba(31, 42, 168, 0.94); color: #FFFFFF; font: 700 calc(13px * var(--ts, 1))/1 var(--font); white-space: nowrap; box-shadow: 0 4px 14px rgba(16, 20, 80, 0.3); pointer-events: none; animation: hint-bob 2.4s var(--soft) 0.8s infinite; }
+@keyframes hint-bob { 0%, 100% { transform: translateX(-50%); } 50% { transform: translate(-50%, -3px); } }
+@media (prefers-reduced-motion: reduce) { .lh-shot-hint { animation: none; } }
+html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .lh-shot .tok.hot.speaking { background: rgba(83, 98, 255, 0.22); box-shadow: 0 0 0 2px var(--indigo-300); }
 .lh-shot .read-mark { display: none; }
 /* When the result arrives, the hard words light up one after another */
 .lh-shot.fresh .tok.hot.hard { animation: hot-in 0.6s var(--soft) both; animation-delay: calc(0.15s + var(--d, 0) * 1ms); }
-@keyframes hot-in { from { background-color: rgba(255, 196, 61, 0); box-shadow: inset 0 -2px 0 rgba(214, 140, 0, 0); } }
+@keyframes hot-in { from { background-color: rgba(83, 98, 255, 0); box-shadow: inset 0 0 0 1.5px rgba(68, 81, 224, 0), inset 0 -3px 0 rgba(68, 81, 224, 0); } }
 
 /* ---------- Games (Review) ---------- */
 .rv-label { margin: 6px 2px -6px; font-size: calc(12px * var(--ts, 1)); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
@@ -1235,8 +1277,8 @@ label.btn.lh-cta { cursor: pointer; }
 .ph-word span { font-size: calc(14px * var(--ts, 1)); color: var(--ink-2); }
 /* Picking a phrase: the words light up as you drag across them */
 .lh-text .tok, .lh-shot .tok { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.lh-text .tok.picked { background: rgba(255, 196, 61, 0.45); border-radius: 0; }
-.lh-shot .tok.hot.picked { background: rgba(255, 190, 70, 0.5); box-shadow: 0 0 0 2px rgba(255, 166, 0, 0.9); mix-blend-mode: multiply; }
+.lh-text .tok.picked { background: rgba(83, 98, 255, 0.28); color: var(--indigo-900); border-radius: 0; }
+.lh-shot .tok.hot.picked { background: rgba(83, 98, 255, 0.38); box-shadow: 0 0 0 2px #4451E0; mix-blend-mode: multiply; }
 .lh-tip { margin: -2px 0 8px; font-size: calc(13px * var(--ts, 1)); line-height: calc(18px * var(--ts, 1)); color: var(--muted); }
 .lh-trbtn { margin-left: auto; height: 28px; padding: 0 10px; border: 1px solid var(--line); border-radius: 99px; background: #FFFFFF; color: var(--indigo-900); font: 700 calc(12px * var(--ts, 1))/1 var(--font); cursor: pointer; }
 .lh-trbtn.on { background: var(--teal-50); border-color: var(--teal-500); color: var(--teal-900); }
@@ -1815,3 +1857,59 @@ html[data-theme="dark"] .bb-hearts i.on { color: #FF9EB1; }
 .acct-later { width: 100%; }
 html[data-theme="dark"] .onb-why { background: #1C2142; border-color: #2E3560; }
 html[data-theme="dark"] .onb-hero p { color: #FFFFFF; }
+html[data-theme="dark"] .lh-card.lh-result.lh-listview { background: transparent; border: 0; box-shadow: none; } /* the list sits right on the sheet */
+
+/* ---------- The one Save button: a bookmark and "Save" in blue; light with "Saved" once the word is in Words ---------- */
+.save-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 14px 0 11px; border: 1px solid var(--indigo-500); border-radius: 99px; background: var(--cta); color: #FFFFFF; font: 700 calc(14px * var(--ts, 1))/1 var(--font); white-space: nowrap; cursor: pointer; transition: transform 0.12s; }
+.save-btn svg { flex: none; width: 18px; height: 18px; }
+.save-btn.on { border-color: var(--indigo-300); background: var(--indigo-100); color: var(--indigo-900); }
+.save-btn:active { transform: scale(0.96); }
+.save-btn:disabled { opacity: 0.5; cursor: default; }
+.save-btn.pop { animation: btn-pop 0.4s var(--spring); }
+.save-btn.save-wide { height: 52px; padding: 0 18px; font-size: calc(16px * var(--ts, 1)); font-weight: 600; }
+.save-btn.save-wide svg { width: 20px; height: 20px; }
+html[data-contrast="high"] .save-btn.on { box-shadow: inset 0 0 0 1px var(--indigo-900); }
+/* Word and phrase cards: Close and Save stay at the bottom of the card while it scrolls */
+.word-card .card-acts { position: sticky; bottom: calc(-26px - env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0 -20px calc(-26px - env(safe-area-inset-bottom, 0px)); padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px)); background: var(--surface); box-shadow: 0 -10px 14px -12px rgba(16, 20, 50, 0.35); }
+/* Local slang: Save next to the speaker */
+.loc-acts .save-btn { height: 36px; }
+
+/* ---------- Words: search also looks up new words ---------- */
+.wlist:empty { display: none; }
+.look { display: flex; flex-direction: column; gap: 8px; }
+.look .lh-list { margin: 0; }
+.look-h { margin: 2px 0 -6px; font-size: calc(13px * var(--ts, 1)); font-weight: 700; line-height: calc(18px * var(--ts, 1)); color: var(--muted); }
+.look .look-h { margin: 0; }
+
+/* ---------- Lens result buttons: Summary, Ask Linger, read aloud ---------- */
+.lh-result-ctas .btn.lh-cta { flex: 1; width: auto; min-width: 0; padding: 0 10px; font-size: calc(15px * var(--ts, 1)); white-space: nowrap; overflow: hidden; }
+.lh-result-ctas .btn.lh-cta img, .lh-result-ctas .btn.lh-cta svg { flex: none; }
+.btn.white.lh-cta.lh-sum { height: 49px; gap: 7px; border: 2px solid var(--indigo-300); background: var(--surface); color: var(--indigo-900); font-weight: 600; }
+.btn.lh-cta.lh-ask { gap: 7px; background: linear-gradient(135deg, #1F2DA8, #4451E0); border-color: #1F2DA8; font-weight: 700; }
+
+/* ---------- Ask Linger (the chat) ---------- */
+.ask-panel { height: 86%; overflow: hidden; padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); gap: 10px; }
+.ask-head { flex: none; display: flex; align-items: center; gap: 10px; }
+.ask-logo { flex: none; width: 42px; height: 42px; display: grid; place-items: center; border: 2px solid #FFFFFF; border-radius: 50%; background: linear-gradient(135deg, #1F2DA8, #4451E0); box-shadow: 0 4px 12px rgba(31, 42, 168, 0.3); }
+.ask-ht { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ask-ht strong { font-size: calc(20px * var(--ts, 1)); font-weight: 800; line-height: 1.2; color: var(--indigo-900); }
+.ask-new { flex: none; }
+.ask-x { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--indigo-50); color: var(--ink-2); font-size: 16px; cursor: pointer; }
+.ask-log { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 4px 2px 8px; }
+.ask-q, .ask-a { max-width: 88%; padding: 10px 14px; font-size: calc(15px * var(--ts, 1)); line-height: 1.45; overflow-wrap: anywhere; }
+.ask-q { align-self: flex-end; border-radius: 18px 18px 4px 18px; background: var(--indigo-fill); color: #FFFFFF; font-weight: 600; }
+.ask-a { align-self: flex-start; border-radius: 18px 18px 18px 4px; background: var(--indigo-50); color: var(--ink); }
+.ask-a p { margin: 0; }
+.ask-a p + p, .ask-a p + ul, .ask-a ul + p { margin-top: 8px; }
+.ask-a ul { margin: 6px 0 0; padding-left: 18px; }
+.ask-a li + li { margin-top: 4px; }
+.ask-tries { display: flex; flex-wrap: wrap; gap: 6px; }
+.ask-tries .lh-chip { height: auto; min-height: 38px; padding: 8px 14px; text-align: left; }
+.ask-err { color: #A81F64; font-weight: 600; }
+.ask-note { color: var(--muted); }
+.ask-form { flex: none; display: flex; align-items: flex-end; gap: 8px; padding: 5px 5px 5px 16px; border: 1px solid var(--field-line, #868B99); border-radius: 26px; background: var(--surface); }
+.ask-form:focus-within { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
+.ask-form textarea { flex: 1; min-width: 0; height: 40px; max-height: 110px; padding: 9px 0; border: 0; outline: 0; resize: none; background: transparent; color: var(--ink); font: 500 16px/22px var(--font); } /* 16px: iPhones don't zoom in */
+.ask-send { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--cta); color: #FFFFFF; cursor: pointer; }
+.ask-send:disabled { opacity: 0.5; cursor: default; }
+.ask-panel .ai-ask { flex: none; }

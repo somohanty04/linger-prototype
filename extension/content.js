@@ -341,15 +341,19 @@
     .selchip { position: fixed; height: 32px; padding: 0 14px; border: 0; border-radius: 99px; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; font-size: 13px; font-weight: 700; cursor: pointer; box-shadow: 0 8px 20px rgba(16, 20, 80, 0.3); white-space: nowrap; }
     .selchip:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
     /* Ask Linger: the page assistant (button + chat panel) */
-    .ask-fab { position: fixed; right: 16px; bottom: 16px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: linear-gradient(135deg, #5362FF, #2B39B2); color: #FFFFFF; font-size: 20px; line-height: 1; cursor: pointer; box-shadow: 0 8px 20px rgba(16, 20, 80, 0.3); transition: transform .12s; }
+    /* The Linger logo (the same rings as the app and its icon), so people recognise the button as Linger. */
+    .ask-fab { position: fixed; right: 16px; bottom: 16px; width: 52px; height: 52px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 2px solid #FFFFFF; background: linear-gradient(135deg, #1F2DA8, #4451E0); cursor: pointer; box-shadow: 0 8px 20px rgba(16, 20, 80, 0.3); transition: transform .12s; }
+    .ask-fab img { display: block; width: 30px; height: 30px; pointer-events: none; }
     .ask-fab:hover { transform: scale(1.07); }
     .ask-fab:focus-visible, .ask-panel button:focus-visible, .ask-panel textarea:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
     /* Chat panel: Figma "Frame 48" (node 272:2933) */
     /* zoom: the Figma frame shrunk evenly to 85% (327 x 472) so the chat covers less of the page. */
-    .ask-panel { zoom: 0.85; position: fixed; right: calc(16px / 0.85); bottom: calc(72px / 0.85); width: 385px; max-width: calc(100vw - 32px); height: min(555px, calc(100vh - 96px)); display: flex; flex-direction: column; background: #FFFFFF; border-radius: 12px; box-shadow: 0 14px 40px rgba(16, 20, 80, 0.28); overflow: hidden; font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #252A39; }
+    .ask-panel { zoom: 0.85; position: fixed; right: calc(16px / 0.85); bottom: calc(80px / 0.85); width: 385px; max-width: calc(100vw - 32px); height: min(555px, calc(100vh - 104px)); display: flex; flex-direction: column; background: #FFFFFF; border-radius: 12px; box-shadow: 0 14px 40px rgba(16, 20, 80, 0.28); overflow: hidden; font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; color: #252A39; }
     .ask-panel * { font-family: inherit; box-sizing: border-box; }
     .ask-head { position: relative; overflow: hidden; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 14px 18px; border: 1px solid #E8E8E8; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(178.77deg, #1F2DA8 1.41%, #5464D9 105.55%); color: #FFFFFF; }
     .ask-rings { position: absolute; left: 219.53px; top: -90.26px; width: 252.51px; height: 252.51px; transform: rotate(-30deg); pointer-events: none; }
+    .ask-title { position: relative; display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .ask-title img { display: block; width: 26px; height: 26px; flex: none; }
     .ask-head strong { position: relative; display: block; height: 27.668px; font-size: 20px; font-weight: 800; line-height: 24px; }
     .ask-tools { position: relative; display: flex; align-items: center; gap: 4px; }
     .ask-x { width: 28px; height: 28px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: #FFFFFF; cursor: pointer; }
@@ -1615,7 +1619,8 @@
     if (fab) fab.remove();
     attach(); addFonts();
     fab = document.createElement('button');
-    fab.type = 'button'; fab.className = 'ask-fab'; fab.textContent = '✦';
+    fab.type = 'button'; fab.className = 'ask-fab';
+    fab.innerHTML = `<img src="${asset('icons/ask/logo.svg')}" width="30" height="30" alt="">`;
     fab.title = T('Ask Linger about this page'); fab.setAttribute('aria-label', T('Ask Linger about this page'));
     fab.onmousedown = (e) => e.preventDefault(); // keep the reader's highlight, so it can be the topic
     fab.onclick = () => (askBox ? closeAsk() : openAsk());
@@ -1646,7 +1651,7 @@
     askBox.className = 'ask-panel'; askBox.setAttribute('role', 'dialog'); askBox.setAttribute('aria-label', T('Ask Linger about this page'));
     const L = myLang(), ld = L ? ` lang="${esc(L)}" dir="${rtl(L) ? 'rtl' : 'auto'}"` : '';
     askBox.innerHTML = `<div class="ask-head"${ld}><img class="ask-rings" src="${asset('icons/ask/rings.svg')}" width="252.51" height="252.51" alt="">
-        <strong>${esc(T('Ask Linger'))}</strong>
+        <div class="ask-title"><img src="${asset('icons/ask/logo.svg')}" width="26" height="26" alt=""><strong>${esc(T('Ask Linger'))}</strong></div>
         <div class="ask-tools"><button type="button" class="ask-x" id="new" title="${esc(T('Start over'))}" aria-label="${esc(T('Start a new chat'))}"><img src="${asset('icons/ask/rotate-ccw.svg')}" width="22" height="22" alt=""></button><button type="button" class="ask-x" id="close" title="${esc(T('Close'))}" aria-label="${esc(T('Close'))}">${ICON_X}</button></div></div>
       <div class="ask-log" id="log" aria-live="polite"${ld}></div>
       <div class="ask-foot"><div class="ask-focus" id="focus" hidden${ld}></div>
@@ -1714,7 +1719,7 @@
     setTimeout(() => host$.remove(), 15000);
   }
   if (api) document.addEventListener('linger-retire', () => retire(false));
-  // The ✦ Ask Linger button sometimes went missing (a page redrew itself, or an old copy took the layer with it).
+  // The Ask Linger button sometimes went missing (a page redrew itself, or an old copy took the layer with it).
   // Check every couple of seconds and put it back if it should be there.
   // When Linger is turned off (or removed) on chrome://extensions, Chrome leaves this script running in tabs that were
   // already open. It used to keep putting the button back, so Linger seemed to switch itself on again. Now it notices
@@ -1755,7 +1760,7 @@
     chrome.runtime.onMessage.addListener((msg, sender, reply) => {
       if (dead) return;
       if (msg.type === 'explain') { explainPage(); reply({ ok: true }); }
-      // "Ask Linger" in the toolbar menu: open the chat here, even if the ✦ button is hidden. Settings are read fresh,
+      // "Ask Linger" in the toolbar menu: open the chat here, even if the Linger button is hidden. Settings are read fresh,
       // since the menu may have just turned AI on.
       if (msg.type === 'ask') {
         if (window !== window.top) return;

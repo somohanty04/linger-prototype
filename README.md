@@ -23,9 +23,11 @@ There are two parts: a phone web app and a Chrome extension.
 
 - **Set up:** tap the profile picture at the top right. Linger asks what you read, your languages and your English level. If you're not sure of your level, take the four-minute English check. You can skip any question.
 - **Account:** sign in from the same place to keep your words on every device. You can also delete your account and data there.
-- **Lens:** scan with the camera, upload a photo, or paste text. Tap any word for its meaning, what it means in that sentence, easier words and an example (Linger AI); press and drag across words to explain a whole phrase. Switch the card, or the whole text, into your language. On a photo or screenshot you tap the words right on the picture (switch to **Text** for plain text).
-- **Explain this letter:** a plain-English summary of what the letter wants from you, with key dates. It can read the summary out loud.
-- **Words:** the words you save, each marked Learning, Almost or Known. The week at the top works like a calendar: swipe it or use the arrows to move between weeks, tap a day to see the words you saved that day (days with a dot have words), or tap the calendar icon for a month view.
+- **Lens:** under **Photo**, take a photo with the camera or upload one, or use **Paste text**. Linger lists the hard words it found, each with a short meaning and a **Save** button: tap one for what it means in that sentence, easier words and an example (Linger AI). Switch to **Photo** (or **Text** for pasted text) to tap any word right on the page; press and drag across words to explain a whole phrase. Switch the card, or the whole text, into your language.
+- **Summary:** a plain-English summary of what the letter wants from you, with key dates. It can read the summary out loud.
+- **Ask Linger:** the button with the Linger logo under a scan or pasted text opens a chat about it. Ask anything ("What do I need to do?", "Is there a deadline?") and Linger answers from the text, in your language if you picked one. It's the same assistant as in the Chrome extension.
+- **Saving a word:** every word has the same blue **Save** button with a bookmark: in the Lens list, on the word card (it stays at the bottom while you scroll), in search and in Local. It turns light and says **Saved** once the word is in Words.
+- **Words:** the words you save, each marked Learning, Almost or Known. The search box also looks up new words: type one to see its meaning and tap **Save**. The week at the top works like a calendar: swipe it or use the arrows to move between weeks, tap a day to see the words you saved that day (days with a dot have words), or tap the calendar icon for a month view.
 - **Local:** a city guide with slang, customs, getting around and common mix-ups for 18 U.S. cities, including San Diego. Search for any other U.S. city and Linger AI writes a guide for it.
 - **Profile** (the picture at the top right): your progress toward the next level, words known/almost/learning, your streak and best scores, your account, and connecting the Chrome extension (it syncs by itself when you're signed in to the same account; a code is the backup).
 - **Settings:** text size, display zoom, light/dark mode, high contrast, color filters and reduce motion.
@@ -57,14 +59,14 @@ The beta's files are `beta/index.html`, `beta/manifest.webmanifest` and `beta.js
 - Highlight any word or sentence and click **✦ Explain**. The first time, Linger asks before it sends anything to AI.
 - Pick **My language** in the Linger menu to see an "In your language" box on every card. You can also translate the whole page.
 - Turn on **Underline hard words** to mark hard words on any page. Click one to see what it means in that sentence.
-- Click the ✦ button in the corner to ask questions about the page.
+- Click the round Linger button (the logo) in the bottom-right corner to ask questions about the page.
 - Sign in under **Sync with your phone** in the Linger menu (the same account as the phone app). Then click the bookmark on a card, and the word shows up in Words on your phone.
 
 ## What's real and what's faked
 
 **Real (working):**
 
-- AI explanations, translation and the ✦ assistant. They use Claude through a small server we set up.
+- AI explanations, translation and the Ask Linger assistant. They use Claude through a small server we set up.
 - Reading text from camera photos.
 - Accounts: your words, setup and progress sync between devices.
 - Saving words from the laptop to the phone.
