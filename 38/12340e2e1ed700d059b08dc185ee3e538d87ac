@@ -1,0 +1,30 @@
+styles.css
+  s_99ec2d8108581c::t_25b4ad7e1c0069 590,816,1030,1744
+  s_99ec2d8108581c::t_4e8c33324a43a8 1869-1870
+  s_99ec2d8108581c::t_b97e0be5f41e4e 632-635,1887-1889
+beta/index.html
+  s_99ec2d8108581c::t_5d92f35c135795 21,92
+index.html
+  s_99ec2d8108581c::t_5d92f35c135795 17,86
+app.js
+  s_99ec2d8108581c::t_75ca54913259f7 1014-1016,1729,1733-1734,1749-1750,1807-1808,1815
+  s_99ec2d8108581c::t_3004629125c820 1639
+  s_99ec2d8108581c::t_aad39db3bb8a04 968-1013,1017-1107,1927-1928,2543-2545,2747,2781-2805,2848,2862,3075,3195
+  s_99ec2d8108581c::t_2cd7d3c9cfdad6 1744
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3812340e2e1ed700d059b08dc185ee3e538d87ac",
+  "prompts": {},
+  "sessions": {
+    "s_99ec2d8108581c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f00da2b-d356-424a-a061-9172b7785428",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Sana Indap <sana.indap@gmail.com>"
+    }
+  }
+}
