@@ -246,56 +246,63 @@
     .btn.done { background: #F0FFFA; color: #115940; border-color: #BDE8D7; }
     .note { font-size: 12px; color: #5B6070; }
     /* Word card (Figma: Linger – App – Design System, node 140:523) */
-    .wc { position: fixed; width: 340px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; border-radius: 12px; box-shadow: 0 14px 40px rgba(16, 20, 80, 0.28); font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .wc { position: fixed; width: 439px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; border-radius: 12px; box-shadow: 0 14px 40px rgba(16, 20, 80, 0.28); font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
     .wc * { font-family: inherit; }
     .wc p { margin: 0; }
-    .wc-top { flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 10px 12px 12px; border: 1px solid #E8E8E8; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(177.958deg, rgb(31, 45, 168) 1.4073%, rgb(84, 100, 217) 105.55%); }
-    .wc-rings { position: absolute; left: 110px; top: -150px; width: 344.934px; height: 344.934px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
+    .wc-top { flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 14px; border: 1px solid #E8E8E8; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(177.958deg, rgb(31, 45, 168) 1.4073%, rgb(84, 100, 217) 105.55%); }
+    .wc-rings { position: absolute; left: 173.32px; top: -136.47px; width: 344.934px; height: 344.934px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
     .wc-rings img { display: block; transform: rotate(-30deg); flex: none; }
-    .wc-head { position: relative; display: flex; flex-direction: column; gap: 10px; }
+    .wc-head { position: relative; display: flex; flex-direction: column; gap: 24px; padding-bottom: 4px; }
     .wc-row { display: flex; align-items: center; justify-content: space-between; }
-    .wc-badge { display: flex; align-items: center; height: 20px; padding: 3px 7px; border-radius: 4px; background: #2E50D8; color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 14px; letter-spacing: 0.14px; white-space: nowrap; }
+    .wc-badge { display: flex; align-items: center; height: 22px; padding: 3px 8px; border-radius: 4px; background: #2E50D8; color: #FFFFFF; font-size: 14px; font-weight: 700; line-height: 14px; letter-spacing: 0.14px; white-space: nowrap; }
     .wc-icons { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
     .wc-icon { width: 24px; height: 24px; padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; display: block; }
     .wc-icon img { display: block; }
     .wc-icon:hover { background: rgba(255, 255, 255, 0.16); }
     .wc-icon:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
     .wc-saved { color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 14px; padding: 4px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); margin-right: 4px; }
-    .wc-word { color: #FFFFFF; font-size: 24px; font-weight: 800; line-height: 28px; overflow-wrap: anywhere; }
-    .wc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9CEF5 transparent; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 14px; border: 1px solid #E8E8E8; border-radius: 0 0 12px 12px; background: linear-gradient(to right, #FFFFFF, #FCFDFF); }
-    .wc-meaning { color: #252A39; font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
-    .wc-ctx { display: flex; flex-direction: column; gap: 6px; }
-    .wc-syn { display: flex; flex-direction: column; gap: 6px; }
+    .wc-word { color: #FFFFFF; font-size: 32px; font-weight: 800; line-height: 36px; overflow-wrap: anywhere; }
+    .wc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9CEF5 transparent; display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; border: 1px solid #E8E8E8; border-radius: 0 0 12px 12px; background: linear-gradient(to right, #FFFFFF, #FCFDFF); }
+    .wc-meaning { color: #252A39; font-size: 20px; font-weight: 600; line-height: 27px; overflow-wrap: anywhere; }
+    .wc-ctx { display: flex; flex-direction: column; gap: 8px; }
+    .wc-syn { display: flex; flex-direction: column; gap: 10px; }
     .wc-syn[hidden], .wc-ctx[hidden] { display: none; }
     .wc-chips { display: flex; flex-wrap: wrap; gap: 4px; }
-    .wc-chip { display: inline-flex; align-items: center; height: 28px; padding: 0 12px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: #EAEFFF; color: #4451E0; font-size: 13px; font-weight: 700; line-height: 18px; white-space: nowrap; }
-    .wc-lbl { color: #5B6070; font-size: 12px; font-weight: 700; line-height: 16px; letter-spacing: 0.02em; }
+    .wc-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: #EAEFFF; color: #4451E0; font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; }
+    .wc-lbl { color: #5B6070; font-size: 16px; font-weight: 600; line-height: 22px; }
     .wc-box { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #F6F7FF; }
-    .wc-s { color: #252A39; font-size: 14px; font-weight: 600; font-style: italic; line-height: 22px; overflow-wrap: anywhere; }
+    .wc-s { color: #252A39; font-size: 16px; font-weight: 600; font-style: italic; line-height: 22px; overflow-wrap: anywhere; }
     .wc-s b { color: #4451E0; font-weight: 700; font-style: italic; }
-    .wc-local { color: #252A39; font-size: 14px; font-weight: 600; line-height: 20px; }
-    .wc-note { color: #5B6070; font-size: 12px; font-weight: 600; line-height: 17px; }
+    .wc-local { color: #252A39; font-size: 16px; font-weight: 600; line-height: 22px; }
+    .wc-note { color: #5B6070; font-size: 13px; font-weight: 600; line-height: 18px; }
     .wc-note:empty { display: none; }
-    .wc-consent { display: flex; flex-direction: column; gap: 8px; padding: 10px; font-size: 12px; line-height: 17px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-weight: 500; }
+    .wc-consent { display: flex; flex-direction: column; gap: 10px; padding: 12px; font-size: 14px; line-height: 20px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-weight: 500; }
     .wc-consent b { font-weight: 700; color: #14161F; }
     .wc-consent-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
     .wc-consent button { height: 36px; padding: 0 14px; border-radius: 99px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
     .wc-consent .wc-no { border: 1px solid #B1B7FF; background: #FFFFFF; color: #1F2AA8; }
     .wc-consent .wc-yes { border: 0; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; }
     .wc-consent button:focus-visible { outline: 3px solid #1F2AA8; outline-offset: 2px; }
-    .wc-words { display: flex; flex-direction: column; gap: 6px; }
-    .wc-msg { color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 20px; }
+    .wc-words { display: flex; flex-direction: column; gap: 10px; }
+    .wc-msg { color: #FFFFFF; font-size: 20px; font-weight: 600; line-height: 24px; }
     /* Highlighted phrase or sentence: same card, the text as the title, plain words + hard words in the body */
-    .wc-word.wc-phrase { font-size: 16px; line-height: 21px; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-    .wc-def { color: #252A39; font-size: 14px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+    .wc-word.wc-phrase { font-size: 22px; line-height: 28px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .wc-def { color: #252A39; font-size: 16px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
     .wc-def b { color: #2B39B2; font-weight: 800; }
     .wc-easy { color: #5B6070; }
     .wc-trbox { background: #F0FFFA; }
     .wc-trhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wc-hlang { display: contents; }
+    .wc-hl-lang { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 26px; margin-right: 4px; padding: 0 4px 0 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); color: #FFFFFF; cursor: pointer; }
+    .wc-hl-lang:hover { background: rgba(255, 255, 255, 0.26); }
+    .wc-hl-lang:focus-within { outline: 2px solid #FFFFFF; outline-offset: 1px; }
+    .wc-hl-lang svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .wc-hl-lang select { max-width: 96px; height: 24px; padding: 0 16px 0 2px; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center / 11px; -webkit-appearance: none; appearance: none; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; text-overflow: ellipsis; cursor: pointer; outline: none; }
+    .wc-hl-lang select option { color: #14161F; background: #FFFFFF; }
     .wc-lang { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 4px 0 10px; height: 32px; border: 1px solid #6D79FF; border-radius: 99px; background: #FFFFFF; color: #1F2AA8; font-size: 13px; font-weight: 700; cursor: pointer; }
     .wc-lang select { max-width: 170px; height: 30px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .wc-lang:focus-within { outline: 2px solid #4451E0; outline-offset: 2px; }
-    .wc-tr { color: #115940; font-size: 16px; font-weight: 700; line-height: 22px; overflow-wrap: anywhere; }
+    .wc-tr { color: #115940; font-size: 20px; font-weight: 700; line-height: 26px; overflow-wrap: anywhere; }
     /* Less on screen at once (user testing: cards felt text-heavy): a picture for the meaning, extra detail tucked into
        dropdowns, and a reply box for follow-up questions. */
     .wc-defrow { display: flex; align-items: flex-start; gap: 10px; }
@@ -309,36 +316,36 @@
     .wc-grip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 1px; }
     .wc-loading { color: #5B6070; font-style: italic; }
     .wc-hl { background: #DCE3FF; color: #14183A; padding: 1px 4px; margin: 0 -2px; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
-    .wc-emoji { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #F1F3FF; font-size: 22px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; }
-    .wc-ez { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 6px; background: #EAEFFF; border: 1px solid #B1B7FF; color: #1F2AA8; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
-    .wc-more { border: 1px solid #E2E6FF; border-radius: 10px; background: #FAFBFF; }
+    .wc-emoji { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: #F1F3FF; font-size: 27px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; }
+    .wc-ez { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 6px; background: #EAEFFF; border: 1px solid #B1B7FF; color: #1F2AA8; font-size: 14px; font-weight: 700; line-height: 22px; white-space: nowrap; }
+    .wc-more { border: 1px solid #E2E6FF; border-radius: 12px; background: #FAFBFF; }
     .wc-more[hidden] { display: none; }
-    .wc-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; list-style: none; cursor: pointer; color: #1F2AA8; font-size: 13px; font-weight: 700; line-height: 18px; border-radius: 10px; }
+    .wc-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; list-style: none; cursor: pointer; color: #1F2AA8; font-size: 15px; font-weight: 700; line-height: 20px; border-radius: 12px; }
     .wc-more > summary::-webkit-details-marker { display: none; }
     .wc-more > summary::after { content: ''; width: 7px; height: 7px; margin-right: 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
     .wc-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
     .wc-more > summary:hover { background: #F1F3FF; }
     .wc-more > summary:focus-visible { outline: 2px solid #4451E0; outline-offset: 1px; }
-    .wc-more-in { display: flex; flex-direction: column; gap: 8px; padding: 2px 10px 10px; }
-    .wc-reply { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid #EEF0F6; }
+    .wc-more-in { display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 14px; }
+    .wc-reply { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #EEF0F6; }
     .wc-reply[hidden] { display: none; }
     .wc-thread { display: flex; flex-direction: column; gap: 6px; }
     .wc-thread:empty { display: none; }
-    .wc-q { align-self: flex-end; max-width: 85%; padding: 6px 10px; border-radius: 10px 10px 2px 10px; background: #5362FF; color: #FFFFFF; font-size: 13px; font-weight: 600; line-height: 18px; overflow-wrap: anywhere; }
-    .wc-a { padding: 8px 10px; border-radius: 10px; background: #F6F7FF; color: #252A39; font-size: 13px; font-weight: 500; line-height: 19px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .wc-q { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 3px 12px; background: #5362FF; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+    .wc-a { padding: 10px 12px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-size: 15px; font-weight: 500; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .wc-a.wait { color: #5B6070; font-style: italic; }
     .wc-a.err { background: #FFE7DF; color: #A81F64; }
     .wc-quick { display: flex; flex-wrap: wrap; gap: 4px; }
     .wc-quick[hidden] { display: none; }
-    .wc-quick button { height: 26px; padding: 0 10px; border: 1px solid #B1B7FF; border-radius: 99px; background: #FFFFFF; color: #1F2AA8; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .wc-quick button { height: 32px; padding: 0 14px; border: 1px solid #B1B7FF; border-radius: 99px; background: #FFFFFF; color: #1F2AA8; font-size: 13px; font-weight: 600; cursor: pointer; }
     .wc-quick button:hover { background: #F6F7FF; }
     .wc-ask { display: flex; align-items: center; gap: 6px; margin: 0; }
-    .wc-ask input { flex: 1; min-width: 0; height: 36px; padding: 0 12px; border: 1.5px solid #C4C8D4; border-radius: 99px; background: #FFFFFF; color: #252A39; font-size: 13px; font-weight: 600; }
+    .wc-ask input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 2px solid #C4C8D4; border-radius: 99px; background: #FFFFFF; color: #252A39; font-size: 15px; font-weight: 600; }
     .wc-ask input::placeholder { color: #6B7080; }
     .wc-ask input:focus { outline: 2px solid #4451E0; outline-offset: 1px; border-color: #4451E0; }
-    .wc-ask button { flex: none; width: 36px; height: 36px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; cursor: pointer; }
+    .wc-ask button { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; cursor: pointer; }
     .wc-ask button:disabled { opacity: .5; cursor: default; }
-    .wc-ask button svg { width: 18px; height: 18px; display: block; }
+    .wc-ask button svg { width: 22px; height: 22px; display: block; }
     .wc-ask button:focus-visible, .wc-quick button:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
     /* Whole-page translation bar */
     .tbar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 99px; background: linear-gradient(90deg, #1F2DA8, #5464D9); color: #FFFFFF; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(16, 20, 80, 0.3); font-family: 'Linger Figtree', 'Figtree', system-ui, sans-serif; }
@@ -395,9 +402,9 @@
     .ask-send { width: 49px; height: 49px; flex: none; padding: 0; display: grid; place-items: center; border: 2px solid #2533AD; border-radius: 9999px; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; cursor: pointer; }
     .ask-send svg { width: 24px; height: 24px; display: block; }
     /* Not in the dictionary (Figma node 140:496): red, header only, 20px icons */
-    .wc.wc-missing { width: 300px; }
+    .wc.wc-missing { width: 372px; }
     .wc-missing .wc-top { border-radius: 12px; background: linear-gradient(176.9195deg, rgb(168, 31, 31) 1.4073%, rgb(217, 84, 84) 105.55%); }
-    .wc-missing .wc-rings { left: 70px; }
+    .wc-missing .wc-rings { left: 107.32px; }
     .wc-missing .wc-badge { background: #D82E2E; }
     .wc-missing .wc-icon { width: 20px; height: 20px; }
     .wc-missing .wc-body { display: none; }
@@ -582,30 +589,33 @@
   }
   // The "In <your language>" box on a word or phrase card. isCurrent: is this card still the open one.
   // A language menu on the card itself: pick or switch the language right there (it also becomes "My language").
+  // A small language menu in the card's blue header: pick or switch the language right there (it also becomes
+  // "My language"). The translation itself shows in the card's body.
   function langMenu(to) {
     const opts = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en')
-      .map((l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}>${esc(l.own === l.name ? l.name : `${l.own} · ${l.name}`)}</option>`).join('');
-    return `<label class="wc-lang"><span aria-hidden="true">🌐</span><select id="trLang" aria-label="${to ? 'Change the translation language' : 'Translate into your language'}">
-      <option value="">${to ? 'No translation' : 'Translate to…'}</option>${opts}</select></label>`;
+      .map((l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}${l.own !== l.name ? ` title="${esc(l.name)}"` : ''}>${esc(l.own)}</option>`).join('');
+    return `<label class="wc-hl-lang" title="${to ? 'Change the translation language' : 'Translate into your language'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="trLang" aria-label="${to ? 'Change the translation language' : 'Translate into your language'}">
+      <option value="">${to ? 'English only' : 'Translate'}</option>${opts}</select></label>`;
   }
   function addTranslation(isCurrent, rect, text, context, withSentence) {
     const to = S.transLang;
     if (!card) return;
-    const el = card.querySelector('#tr');
+    const el = card.querySelector('#tr'), head = card.querySelector('#hlang');
     const again = () => addTranslation(isCurrent, rect, text, context, withSentence);
     const wire = () => {
-      el.querySelector('#trLang').onchange = (e) => {
+      head.innerHTML = langMenu(to);
+      head.querySelector('#trLang').onchange = (e) => {
         S.transLang = e.target.value;
         try { if (api && alive()) chrome.storage.local.set({ transLang: S.transLang }); } catch {}
         again(); place(card, rect());
       };
     };
+    wire();
+    if (!to) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
-    if (!to) { el.innerHTML = `<div class="wc-trhead">${langMenu('')}</div>`; wire(); return; }
     const L = LANG(to), dir = rtl(to) ? 'rtl' : 'auto';
     const tl = (t, cls, quote) => `<p class="${cls}" dir="${dir}" lang="${esc(to)}">${quote ? '“' : ''}${esc(t)}${quote ? '”' : ''}</p>`;
-    el.innerHTML = `<div class="wc-trhead"><p class="wc-lbl">In ${esc(L.own)}:</p>${langMenu(to)}</div><div class="wc-box wc-trbox"><p class="wc-note">Translating…</p></div>`;
-    wire();
+    el.innerHTML = `<p class="wc-lbl">In ${esc(L.own)}:</p><div class="wc-box wc-trbox"><p class="wc-note">Translating…</p></div>`;
     const box = el.querySelector('.wc-trbox');
     const onProgress = (p) => { if (isCurrent()) box.innerHTML = `<p class="wc-note">Getting ${esc(L.name)} ready on this laptop (first time only)… ${Math.round(p * 100)}%</p>`; };
     translate(text, { to, context, withSentence, onProgress }).then((r) => {
@@ -636,7 +646,7 @@
   // The card sits a little below the word or highlight, never on top of it (it covered the text in user testing).
   // Its height is capped (the body scrolls), so it fits in the room below; only when there's clearly more room above
   // does it go above. Once placed, it keeps its side while its content loads, instead of jumping around.
-  const CARD_MAX = 420, CARD_GAP = 12;
+  const CARD_MAX = 560, CARD_GAP = 12;
   function place(el, rect) {
     const isCard = el.classList.contains('wc');
     if (isCard && !el.dataset.grip) makeMovable(el);
@@ -689,7 +699,7 @@
     top.prepend(grip);
     const moved = () => { if (!el.dataset.moved) tourSay('linger-card-moved'); el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
     top.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || (e.target.closest('button, select, a, input') && e.target !== grip)) return;
+      if (e.button !== 0 || (e.target.closest('button, select, label, a, input') && e.target !== grip)) return;
       e.preventDefault();
       const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
       let dragging = false;
@@ -920,7 +930,7 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${badge}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Say ${esc(raw)} out loud" title="Hear it"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save ${esc(raw)} to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word">${esc(cap(raw))}</p></div>
@@ -1203,7 +1213,7 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${badge}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Read it out loud" title="Hear it"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word wc-phrase" title="${esc(text)}">${esc(text)}</p></div>
@@ -1485,7 +1495,7 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${from === 'und' ? 'Translation' : esc(LANG(from).name)}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Hear it in English" title="Hear it in English"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word wc-phrase" lang="${esc(from)}" dir="${dir}" title="${esc(text)}">${esc(text)}</p></div>
