@@ -50,7 +50,7 @@ const UI = {};
 const L = (t) => UI[t] || t;
 const EXTRA = ['Remove', 'Not available here', 'Reload this page to start Linger here.', 'Reload this page to use the new version of Linger.', 'The code has 12 letters and numbers.', 'Checking…',
   'Couldn’t reach Linger. Check your internet connection.', 'Show the original page', 'Translate this page', 'Starting…', 'Couldn’t translate this page. Reload it and try again.',
-  'Click on an underlined word, then the bookmark icon.', 'in my language (pick one above)', 'On', 'Off', 'Reload this page to use Ask Linger.', 'Ask Linger needs AI explanations turned on.', 'Linger is off for this site, so the Linger button is hidden.', 'Linger is off on every website. Turn on the Linger switch to use it.', 'The Linger button should be at the bottom right of this page. If it isn’t, reload the page.',
+  'Click on an underlined word, then the bookmark icon.', 'In my language (pick one below)', 'On', 'Off', 'Reload this page to use Ask Linger.', 'Ask Linger needs AI explanations turned on.', 'Linger is off for this site, so the Linger button is hidden.', 'Linger is off on every website. Turn on the Linger switch to use it.', 'The Linger button should be at the bottom right of this page. If it isn’t, reload the page.',
   ...Object.values(PAIR_MSG), 'Sending…', 'Thanks. The Linger team will look at this site.', 'Couldn’t send it. You’re offline: connect to the internet and try again.', 'Couldn’t send it right now. Try again in a minute.'];
 async function localize(lang) {
   if (!lang || lang === 'en') return;
@@ -91,7 +91,7 @@ async function localize(lang) {
   const url = tab && tab.url ? new URL(tab.url) : null;
   const usable = !!url && /^(https?|file):$/.test(url.protocol) && !/chromewebstore\.google\.com|chrome\.google\.com\/webstore/.test(url.href);
   const host = url ? url.hostname || 'file' : '';
-  $('siteLabel').textContent = usable ? host : L('Not available here');
+  $('siteLabel').textContent = usable ? host.replace(/^www\./, '') : L('Not available here');
   const status = usable ? await chrome.tabs.sendMessage(tab.id, { type: 'status' }).catch(() => null) : null;
   if (!usable || !status) { $('blocked').hidden = false; ['site', 'explain', 'askOpen'].forEach((id) => { $(id).disabled = true; }); }
   if (usable && !status) $('blocked').textContent = L('Reload this page to start Linger here.');
@@ -177,8 +177,23 @@ async function localize(lang) {
   };
   $('askOpen').onclick = () => { if (aiOK()) openChat(); else { askAfter = true; aiAsk(true); } };
 
+  // Saved words and Sync with phone open as their own screen inside the menu; Back returns to the main one.
+  const views = ['home', 'savedView', 'syncView'];
+  const show = (id, from) => {
+    views.forEach((v) => { $(v).hidden = v !== id; });
+    const focus = id === 'home' ? from && $(from) : $(id).querySelector('[data-back]');
+    if (focus) focus.focus();
+  };
+  $('savedOpen').onclick = () => show('savedView');
+  $('syncOpen').onclick = () => show('syncView');
+  document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => show('home', b.closest('#savedView') ? 'savedOpen' : 'syncOpen'); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('home').hidden) { e.preventDefault(); show('home', $('savedView').hidden ? 'syncOpen' : 'savedOpen'); } });
+  // Green dot on Sync with phone while words are saving to an account or a phone.
+  const sync = { acct: false, code: !!st.pairCode };
+  const syncDot = () => { $('syncDot').hidden = !(sync.acct || sync.code); };
+
   // Phone pairing: the same 12-character code the phone app shows under Words → live sync.
-  const showPair = (code) => { $('paired').hidden = !code; $('codeOpen').hidden = !!code; if (code) $('codeBox').hidden = true; $('codeShow').textContent = pretty(code); };
+  const showPair = (code) => { sync.code = !!code; syncDot(); $('paired').hidden = !code; $('codeOpen').hidden = !!code; if (code) $('codeBox').hidden = true; $('codeShow').textContent = pretty(code); };
   showPair(st.pairCode);
   $('codeOpen').onclick = () => {
     const open = $('codeBox').hidden;
@@ -209,7 +224,7 @@ async function localize(lang) {
 
   // Linger account: the same email and password as the phone app (background.js does the signing in).
   const acctMsg = (t) => { $('acctMsg').textContent = t ? L(t) : ''; };
-  const showAcct = (email) => { $('acctOn').hidden = !email; $('acctForm').hidden = !!email; $('acctHint').hidden = !!email; $('acctShow').textContent = email || ''; };
+  const showAcct = (email) => { sync.acct = !!email; syncDot(); $('acctOn').hidden = !email; $('acctForm').hidden = !!email; $('acctHint').hidden = !!email; $('acctShow').textContent = email || ''; };
   showAcct((await chrome.runtime.sendMessage({ type: 'acct-state' }) || {}).email);
   const acctGo = async (type) => {
     const email = $('acctEmail').value.trim(), password = $('acctPw').value;
@@ -240,14 +255,15 @@ async function localize(lang) {
   // Hard words show as: original, easier English, or My language (needs a language picked below).
   const { swap } = await chrome.storage.local.get({ swap: '' });
   const mineLang = self.lingerLang(transLang);
-  $('swapMine').textContent = mineLang && transLang !== 'en' ? `in ${mineLang.own}` : L('in my language (pick one above)');
+  $('swapMine').textContent = mineLang && transLang !== 'en' ? `In ${mineLang.own}` : L('In my language (pick one below)');
   $('swapMine').disabled = !(mineLang && transLang !== 'en');
   if (!$('swapMine').disabled) $('swapMine').setAttribute('translate', 'no');
   $('swap').value = swap === 'mine' && $('swapMine').disabled ? '' : swap;
   $('swap').onchange = (e) => chrome.storage.local.set({ swap: e.target.value });
   const pageBtn = () => {
     const on = status && status.translated;
-    $('translatePage').disabled = !status || (!on && !$('transLang').value);
+    // Only offered once a language is picked (or to undo a translated page), so the menu stays short.
+    $('translatePage').hidden = !status || (!on && !$('transLang').value);
     $('translatePage').textContent = L(on ? 'Show the original page' : 'Translate this page');
   };
   pageBtn();
