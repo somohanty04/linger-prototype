@@ -295,6 +295,9 @@ button.side-link { border: 0; font-size: calc(15px * var(--ts, 1)); }
 .del-card .sync-h { color: var(--bad-ink); }
 .del-list { margin: 0; padding-left: 20px; }
 .del-dev { display: flex; align-items: flex-start; gap: 8px; }
+.del-export { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.del-export .btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; background: transparent; }
+.del-export .btn svg { flex: none; }
 .del-dev input { margin-top: 3px; }
 .danger-btn { background: var(--bad-ink); border-color: var(--bad-ink); color: #FFFFFF; }
 .link-btn.del-link { color: var(--bad-ink); }
