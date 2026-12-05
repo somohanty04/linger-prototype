@@ -14,7 +14,7 @@
   try { if (prev && prev.retire) prev.retire(false); } catch {}
   document.dispatchEvent(new CustomEvent('linger-retire')); // tell an old copy (in its own script world) to step aside
   document.querySelectorAll('#linger-ui').forEach((n) => n.remove()); // what versions before 0.7 left behind
-  const { PLAIN, D, PHRASES, COMMON } = self.LINGER_WORDS;
+  const { PLAIN, D, PHRASES, COMMON } = self.LINGER_WORDS, EX = self.LINGER_WORDS.EX || {};
   const CITIES = window.LINGER_CITIES || {};
   const api = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id ? chrome : null;
   const alive = () => !api || !!(chrome.runtime && chrome.runtime.id);
@@ -869,8 +869,11 @@
     // Ask Claude right away (in parallel with the dictionary) what the word means here, easier words, and a simple example.
     const aiP = askAI('word', raw, sentence);
     if (dead) return closeCard(); // this copy just found out the extension was updated
-    if (d && simple(d.sentence)) useExample(d.sentence);
-    else if (sl && simple(sl.sentence)) useExample(sl.sentence);
+    // First example: Linger's own (the word list's sentence, or its everyday example for the word or its base form).
+    const base = [k, k.replace(/ies$/, 'y'), k.replace(/s$/, ''), k.replace(/ed$/, ''), k.replace(/ed$/, 'e')];
+    const own = [d && d.sentence, sl && sl.sentence, ...base.map((b) => EX[b])].find((t) => t && simple(t));
+    if (own) useExample(own);
+    let exDone = !!own; // "See it in a sentence" shows Loading… until the dictionary (and Claude) have had their turn
     if (PLAIN[k] && PLAIN[k].split(/\s+/).length <= 2) addSyns([PLAIN[k]]);
     const hl = (t, loc) => `${esc(t.slice(0, loc.at))}<b>${esc(t.slice(loc.at, loc.at + loc.len))}</b>${esc(t.slice(loc.at + loc.len))}`;
     // The example with the easiest synonym: Claude's version if it wrote one, else the synonym put in the word's place.
@@ -906,7 +909,12 @@
       const local = sl && sl.local ? `<p class="wc-lbl">Local note (${esc(sl.city)}):</p><p class="wc-local">${esc(sl.local)}</p>` : '';
       const easy = easyHtml();
       const inHere = here && concise(here) !== bestDef() ? `<p class="wc-lbl">In this sentence:</p><p class="wc-local">${esc(here)}</p>` : '';
-      if (!ctx.loc && !local && !inHere) return '';
+      if (!ctx.loc && !local && !inHere) {
+        // Always there: Loading… while Linger looks, then a way to get one (asking Linger, or turning AI on).
+        if (!exDone || (aiOK() && !aiDone)) return '<p class="wc-local">Loading…</p>';
+        const canAsk = !(S.aiConsent === 'no' || S.aiOn === false);
+        return `<p class="wc-local">${canAsk ? 'No example yet. Ask below, like “Give me an example sentence.”' : 'Turn on AI explanations in the Linger menu to see an example sentence.'}</p>`;
+      }
       return `${inHere}
           ${ctx.loc ? `<p class="wc-lbl">Example:</p><p class="wc-s">“${hl(ctx.ex, ctx.loc)}”</p>` : ''}
           ${easy ? `<p class="wc-lbl">With an easier word:</p><p class="wc-s">“${easy}”</p>` : ''}
@@ -917,7 +925,7 @@
       card.querySelector('#def').innerHTML = defHtml();
       const sy = card.querySelector('#syn'), el = card.querySelector('#ctx');
       sy.innerHTML = synHtml(); sy.hidden = !sy.innerHTML.trim();
-      el.innerHTML = ctxHtml(); card.querySelector('#ctxd').hidden = !el.innerHTML.trim();
+      el.innerHTML = ctxHtml(); card.querySelector('#ctxd').hidden = card.classList.contains('wc-missing');
       place(card, sp.getBoundingClientRect());
     };
     const badge = kind === 'slang' ? 'Local Slang' : kind === 'hard' ? 'Hard Word' : 'Word';
@@ -935,7 +943,7 @@
       <div class="wc-body">
         <div class="wc-ctx" id="def"></div>
         <div class="wc-syn" id="syn"></div>
-        <details class="wc-more" id="ctxd" hidden><summary>See it in a sentence</summary><div class="wc-more-in" id="ctx"></div></details>
+        <details class="wc-more" id="ctxd"><summary>See it in a sentence</summary><div class="wc-more-in" id="ctx"></div></details>
         <div class="wc-ctx" id="tr" hidden></div>
         <p class="wc-note" id="ai">${aiOK() ? AI_WAIT : ''}</p>
         <div class="wc-reply" id="reply" hidden></div>
@@ -993,6 +1001,7 @@
     function showMissing() {
       if (!card || cardSpan !== sp) return;
       card.classList.add('wc-missing');
+      card.querySelector('#ctxd').hidden = true; // nothing to show for a word Linger can't find
       card.querySelector('.wc-rings img').src = asset('icons/card/header-rings-red.svg');
       const icon = (sel, f) => { const img = card.querySelector(sel + ' img'); img.src = asset('icons/card/' + f); img.width = 20; img.height = 20; };
       icon('#hear', 'volume-20.svg'); icon('#save', 'bookmark-20.svg');
@@ -1030,7 +1039,8 @@
       if (!meaning && dict && dict.meaning) meaning = dict.meaning;
       if (!meaning) meaning = oneWord;
       redraw();
-      if (!ctx.ex && dict && simple(dict.example)) { useExample(dict.example); redraw(); }
+      const fromDict = dict && [...(dict.examples || []), dict.example].find((t) => t && simple(t));
+      if (!ctx.ex && fromDict) { useExample(fromDict); redraw(); }
     }
     // Still no simple sentence: try the dictionary's example for the base word (tenants → tenant). If there's none,
     // "In context" waits for Claude's sentence (or stays hidden); it never repeats the page's sentence.
@@ -1038,10 +1048,11 @@
       for (const base of [...new Set([k.replace(/ies$/, 'y'), k.replace(/es$/, ''), k.replace(/s$/, ''), k.replace(/ed$/, ''), k.replace(/ed$/, 'e'), k.replace(/ing$/, ''), k.replace(/ing$/, 'e')])].filter((b) => b !== k && b.length > 3)) {
         const e = api ? await send({ type: 'lookup', word: base }) : await directLookup(base);
         if (ctx.ex) break; // Claude's sentence arrived meanwhile
-        if (e && simple(e.example)) { useExample(e.example); break; }
+        const t = e && [...(e.examples || []), e.example].find((x) => x && simple(x));
+        if (t) { useExample(t); break; }
       }
-      redraw();
     }
+    exDone = true; redraw();
     // An easier synonym from the thesaurus, checked against the meaning so it's the right sense of the word.
     if (synP) { const w = easier(k, await synP, meaning || here); if (w && !ctx.syns.length) { addSyns([w]); redraw(); } }
   }

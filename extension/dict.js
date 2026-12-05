@@ -12,12 +12,9 @@
     const meaning = meanings.find((t) => t.length <= 140) || meanings[0] || null;
     // An example sentence: a real sentence (4+ words) that uses the word, not too long, from the first senses first.
     const stem = new RegExp('\\b' + String(word).slice(0, Math.max(4, String(word).length - 3)), 'i');
-    let example = null;
-    for (const d of defs.flatMap((x) => x.definitions || [])) {
-      const exs = [...(d.parsedExamples || []).map((e) => e.example), ...(d.examples || [])].map(strip);
-      example = exs.find((t) => stem.test(t) && t.split(/\s+/).length >= 4 && t.length <= 160 && !/^[a-z]/.test(t)) || null;
-      if (example) break;
-    }
-    return { meaning: meaning ? cap(meaning) : null, example };
+    // examples: every such sentence (up to 6), so the card can pick one that's short and simple enough.
+    const examples = defs.flatMap((x) => x.definitions || []).flatMap((d) => [...(d.parsedExamples || []).map((e) => e.example), ...(d.examples || [])].map(strip))
+      .filter((t) => stem.test(t) && t.split(/\s+/).length >= 4 && t.length <= 160 && !/^[a-z]/.test(t)).slice(0, 6);
+    return { meaning: meaning ? cap(meaning) : null, example: examples[0] || null, examples };
   };
 })();
