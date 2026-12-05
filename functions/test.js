@@ -45,6 +45,7 @@ const first = buildRequest(readInput({ mode: 'ask', question: 'What is this?', p
 assert.equal(first.messages.length, 1);
 assert.ok(first.messages[0].content[1].text.includes('<highlight>remit payment</highlight>'));
 assert.deepEqual(readResult({ stop_reason: 'end_turn', content: [{ type: 'thinking', thinking: '' }, { type: 'text', text: 'Pay by Dec 1.' }] }, true), { answer: 'Pay by Dec 1.' });
+assert.deepEqual(readResult({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Pay **by Dec 1**.\n\n## What to do\n* Send $45' }] }, true), { answer: 'Pay **by Dec 1**.\n\n### What to do\n- Send $45' });
 console.log('ok');
 // Translation (fallback when Chrome's translator doesn't have the language)
 assert.ok(readInput({ mode: 'translate', text: 'turnout' }).error); // no language
