@@ -5,7 +5,6 @@
 window.LINGER_TOUR = true;
 (() => {
   'use strict';
-  const mac = /Mac|iPhone|iPad/.test((navigator.userAgentData && navigator.userAgentData.platform) || navigator.platform || '');
   const ui = () => { const h = document.getElementById('linger-ui'); return h && h.shadowRoot; };
   const card = () => { const r = ui(); return r && r.querySelector('.wc'); };
   const STEPS = [
@@ -34,7 +33,7 @@ window.LINGER_TOUR = true;
     },
     {
       emoji: '🪄', title: 'Show easier words',
-      text: `Press <kbd>${mac ? '⌥ Option' : 'Alt'}</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>. Easier words pop up next to hard ones.`,
+      text: `Press <kbd>Alt/Option</kbd> + <kbd>Shift</kbd> + <kbd>L</kbd>. Easier words pop up next to hard ones.`,
       target: () => document.getElementById('t-para'),
       prefer: ['above', 'below'],
       done: 'easy'

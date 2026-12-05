@@ -1444,7 +1444,7 @@
     try { if (api && alive() && !TOUR) chrome.storage.local.set({ swap: S.swap }); } catch {}
     apply(); noted = '';
     const L = myLang();
-    (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(swapLabel()) + ' · Alt+Shift+L')); // in the reader's language
+    (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(swapLabel()) + ' · Alt/Option+Shift+L')); // in the reader's language
   }, true);
 
   // ---------- highlighted text in another language ----------
