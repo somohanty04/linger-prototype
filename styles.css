@@ -587,7 +587,7 @@ a.share-card { text-decoration: none; color: inherit; }
 .lh-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 /* Upload a photo: the whole card is the button */
 .lh-card.lh-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 24px; text-align: center; border: 2px dashed #B1B7FF; background: #F6F7FF; cursor: pointer; }
-.lh-drop:hover { background: #EEF1FF; }
+@media (hover: hover) { .lh-drop:hover { background: #EEF1FF; } }
 .lh-dropic { width: 64px; height: 64px; margin-bottom: 8px; display: grid; place-items: center; border-radius: 50%; background: #EAEFFF; color: #6D79FF; }
 .lh-dropic svg { width: 30px; height: 30px; }
 .lh-drop strong { font-size: calc(18px * var(--ts, 1)); font-weight: 700; line-height: calc(24px * var(--ts, 1)); color: #1F2AA8; }
@@ -609,7 +609,6 @@ a.share-card { text-decoration: none; color: inherit; }
 .lh-text .tok { padding: 0 2px; cursor: pointer; }
 /* Text view: hard words are blue chips (seen ones calm down to an outline); any word turns light blue when pressed */
 .lh-text { row-gap: 4px; }
-.lh-text .tok:active { background: var(--indigo-100); }
 .lh-text .tok.hard { margin: 0 1px; padding: 0 7px; text-decoration: none; border-radius: 8px; background: var(--indigo-100); color: var(--indigo-900); font-weight: 700; box-shadow: inset 0 -2px 0 var(--indigo-300); }
 .lh-text .tok.hard.seen { background: transparent; font-weight: 600; box-shadow: inset 0 0 0 1px var(--indigo-300); }
 .lh-text .tok.on, .lh-text .tok.on.ink { animation: none; background: var(--indigo-fill); color: #FFFFFF; box-shadow: none; }
@@ -623,7 +622,6 @@ html[data-contrast="high"] .lh-text .tok.hard { box-shadow: inset 0 0 0 2px var(
 .lh-card.lh-result.lh-listview { padding: 2px 0 8px; border: 0; border-radius: 0; background: transparent; }
 .lh-list { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .lh-row { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 10px 10px 10px 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); color: var(--ink-2); font: inherit; text-align: left; cursor: pointer; transition: background 0.12s, border-color 0.12s; }
-.lh-row:active { background: var(--indigo-50); }
 .lh-rw { flex: none; max-width: 48%; padding: 7px 12px; border-radius: 10px; background: var(--indigo-100); color: var(--indigo-900); font: 700 calc(16px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); box-shadow: inset 0 -2px 0 var(--indigo-300); overflow-wrap: anywhere; }
 .lh-rm { flex: 1; min-width: 0; font-size: calc(14px * var(--ts, 1)); font-weight: 500; line-height: calc(19px * var(--ts, 1)); color: var(--ink-2); }
 .lh-rm.wait { color: var(--muted); font-style: italic; }
@@ -631,7 +629,10 @@ html[data-contrast="high"] .lh-text .tok.hard { box-shadow: inset 0 0 0 2px var(
 /* Each row: the word and its meaning open the card; Save sits on the right */
 .lh-li { display: flex; align-items: center; gap: 6px; padding-right: 10px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); transition: border-color 0.12s; }
 .lh-li .lh-row { flex: 1; min-width: 0; padding-right: 4px; border: 0; background: transparent; }
-.lh-li .lh-row:active { background: var(--indigo-50); }
+/* Narrow phones and longer labels (Save in other languages): the word never splits mid-word; its meaning moves under it */
+.lh-row { flex-wrap: wrap; row-gap: 6px; }
+.lh-rw { max-width: 100%; overflow-wrap: break-word; }
+.lh-rm { flex: 1 1 140px; }
 .lh-li.seen .lh-rw { background: transparent; box-shadow: inset 0 0 0 1px var(--indigo-300); }
 .lh-li.on { border-color: var(--indigo-fill); box-shadow: 0 0 0 1px var(--indigo-fill); }
 html[data-contrast="high"] .lh-rw { box-shadow: inset 0 0 0 2px var(--indigo-900); }
@@ -812,7 +813,7 @@ label.btn.lh-cta { cursor: pointer; }
 .onb-dd-panel .onb-search { margin: 10px 0 6px; }
 .onb-dd-list { max-height: 268px; overflow-y: auto; display: flex; flex-direction: column; }
 .onb-dd-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; padding: 6px 8px; border: 0; border-radius: 12px; background: transparent; text-align: left; color: var(--ink); cursor: pointer; }
-.onb-dd-row:hover { background: var(--indigo-50); }
+@media (hover: hover) { .onb-dd-row:hover { background: var(--indigo-50); } }
 .onb-dd-row.on { background: var(--indigo-50); }
 .onb-dd-row.on .onb-check { border-color: var(--indigo-500); background: var(--indigo-500) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5 10 17 19 7'/%3E%3C/svg%3E") center / 14px no-repeat; }
 .onb-dd-txt { display: flex; flex-direction: column; min-width: 0; }
@@ -1026,7 +1027,7 @@ label.btn.lh-cta { cursor: pointer; }
 /* Press feedback: anything you can tap gives a little */
 .btn, .act, .item, .lh-seg, .loc-ic, .rv-act, .loc-city, .lh-gear, .lh-lang, .set-back, .speak, .link-btn { transition: transform 0.14s var(--soft), filter 0.14s; }
 .btn:active, .act:active, .lh-seg:active, .loc-ic:active, .lh-gear:active, .lh-lang:active, .set-back:active, .speak:active { transform: scale(0.96); }
-.item:active, .rv-act:active { transform: scale(0.985); filter: brightness(0.98); }
+.item:active, .rv-act:active { transform: scale(0.985); }
 .tabbar button:active { transform: scale(0.92); }
 .loc-ic:active svg { transform: scale(0.9); }
 
@@ -1042,7 +1043,6 @@ label.btn.lh-cta { cursor: pointer; }
 .lh-shot img { display: block; width: 100%; height: auto; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 /* Each word is a see-through button over the picture. The word stays in the button for screen readers. */
 .lh-shot .tok.hot { position: absolute; box-sizing: border-box; padding: 0; border-radius: 4px; color: transparent; font-size: calc(1px * var(--ts, 1)); line-height: calc(1px * var(--ts, 1)); overflow: hidden; white-space: nowrap; cursor: pointer; -webkit-tap-highlight-color: transparent; }
-.lh-shot .tok.hot:active { background: rgba(83, 98, 255, 0.3); }
 /* The words have to look tappable: in testing, 4/4 weren't sure what the marks meant and P10 thought the scan was
    just a picture. Every word gets a light blue box; hard words are filled blue with a blue line under them (like a
    link), and once looked at they calm down to an outline. */
@@ -1532,7 +1532,6 @@ html[data-theme="dark"] .imp-ic { color: #C3C9FF; }
 .menu { display: flex; flex-direction: column; padding: 0; overflow: hidden; }
 .menu-row { position: relative; display: flex; align-items: center; gap: 14px; width: 100%; min-height: 64px; padding: 12px 14px; border: 0; background: transparent; color: var(--ink); text-align: left; font: inherit; cursor: pointer; }
 .menu-row + .menu-row::before { content: ""; position: absolute; top: 0; left: 64px; right: 0; border-top: 1px solid var(--line); }
-.menu-row:active { background: var(--indigo-50); }
 .menu-ic { flex: none; width: 38px; height: 38px; border-radius: 11px; display: grid; place-items: center; background: var(--indigo-100); font-size: calc(19px * var(--ts, 1)); }
 .menu-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .menu-txt strong { font-size: calc(16px * var(--ts, 1)); color: var(--indigo-900); }
@@ -1551,7 +1550,6 @@ html[data-theme="dark"] .imp-ic { color: #C3C9FF; }
 .pv-confirm { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-color: var(--bad-ink); }
 .rv-act .rv-go, .city-row .rv-go { flex: none; }
 html[data-theme="dark"] .menu-txt strong, html[data-theme="dark"] .menu-row .go { color: #C3C9FF; }
-html[data-theme="dark"] .menu-row:active { background: #232739; }
 html[data-theme="dark"] .pv-list strong { color: var(--ink); }
 html[data-contrast="high"] .menu-row + .menu-row::before { border-top-color: var(--ink-2); }
 .city-row .rv-go { margin-left: auto; }
@@ -1743,7 +1741,7 @@ html[data-motion="reduce"] .empty-float, html[data-motion="reduce"] .btn.primary
 .loc-note-ic { flex: none; font-size: 18px; line-height: 20px; }
 /* Slang: a colorful letter sticker for each word */
 .loc-sticker { flex: none; align-self: center; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; font-size: calc(17px * var(--ts, 1)); font-weight: 800; color: #FFFFFF; transform: rotate(-5deg); transition: transform 0.25s var(--soft); }
-.loc-slang:hover .loc-sticker, .loc-slang:active .loc-sticker { transform: rotate(4deg) scale(1.08); }
+.loc-slang:active .loc-sticker { transform: rotate(4deg) scale(1.08); }
 .loc-sticker.s0 { background: linear-gradient(140deg, #14A3B0, #0A5560); }
 .loc-sticker.s1 { background: linear-gradient(140deg, #F28C38, #D2551F); }
 .loc-sticker.s2 { background: linear-gradient(140deg, #8B7CF6, #5B47D6); }
@@ -1868,6 +1866,8 @@ html[data-theme="dark"] .lh-card.lh-result.lh-listview { background: transparent
 .save-btn.pop { animation: btn-pop 0.4s var(--spring); }
 .save-btn.save-wide { height: 52px; padding: 0 18px; font-size: calc(16px * var(--ts, 1)); font-weight: 600; }
 .save-btn.save-wide svg { width: 20px; height: 20px; }
+.save-btn.save-wide { min-width: 0; padding: 0 12px; white-space: normal; line-height: 1.1; text-align: center; } /* longer labels in other languages wrap instead of being cut off */
+.save-btn.save-wide svg { flex: none; }
 html[data-contrast="high"] .save-btn.on { box-shadow: inset 0 0 0 1px var(--indigo-900); }
 /* Word and phrase cards: Close and Save stay at the bottom of the card while it scrolls */
 .word-card .card-acts { position: sticky; bottom: calc(-26px - env(safe-area-inset-bottom, 0px)); z-index: 1; margin: 0 -20px calc(-26px - env(safe-area-inset-bottom, 0px)); padding: 10px 20px calc(26px + env(safe-area-inset-bottom, 0px)); background: var(--surface); box-shadow: 0 -10px 14px -12px rgba(16, 20, 50, 0.35); }
@@ -1884,6 +1884,9 @@ html[data-contrast="high"] .save-btn.on { box-shadow: inset 0 0 0 1px var(--indi
 /* ---------- Lens result buttons: Summary, Ask Linger, read aloud ---------- */
 .lh-result-ctas .btn.lh-cta { flex: 1; width: auto; min-width: 0; padding: 0 10px; font-size: calc(15px * var(--ts, 1)); white-space: nowrap; overflow: hidden; }
 .lh-result-ctas .btn.lh-cta img, .lh-result-ctas .btn.lh-cta svg { flex: none; }
+/* Labels in other languages run longer: let them take two lines instead of being cut off */
+.lh-result-ctas .btn.lh-cta, .lh-photo-ctas .btn.lh-cta { white-space: normal; line-height: 1.1; text-align: center; }
+.lh-result-ctas .btn.lh-cta.lh-sum { flex: 0 1 auto; }
 .btn.white.lh-cta.lh-sum { height: 49px; gap: 7px; border: 2px solid var(--indigo-300); background: var(--surface); color: var(--indigo-900); font-weight: 600; }
 .btn.lh-cta.lh-ask { gap: 7px; background: linear-gradient(135deg, #1F2DA8, #4451E0); border-color: #1F2DA8; font-weight: 700; }
 
