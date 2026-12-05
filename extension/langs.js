@@ -49,3 +49,11 @@ self.LINGER_LANGS = [
 self.lingerLang = (code) => self.LINGER_LANGS.find((l) => l.code === code) || null;
 // Right-to-left scripts, so translated text lines up the right way.
 self.lingerRTL = (code) => /^(ar|he|fa|prs|ps|ur)\b/.test(code || '');
+// English levels, the same ids as the phone app's setup (app.js LEVELS). Each sets how many words get underlined
+// (content.js DENSITY): beginners see more words marked, advanced readers only the rarest.
+self.LINGER_LEVELS = [
+  { id: 'beginner', name: 'Beginner', hint: 'A1–A2 · I know everyday words', density: 'more' },
+  { id: 'intermediate', name: 'Intermediate', hint: 'B1–B2 · Formal words slow me down', density: 'normal' },
+  { id: 'advanced', name: 'Advanced', hint: 'C1–C2 · Only rare words slow me down', density: 'fewer' }
+];
+self.lingerLevelDensity = (id) => ((self.LINGER_LEVELS.find((l) => l.id === id) || {}).density || 'normal');

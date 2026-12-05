@@ -17,6 +17,10 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .top { position: relative; overflow: hidden; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: linear-gradient(178.59deg, #1F2DA8 1.41%, #5464D9 105.55%); }
 .rings { position: absolute; right: -90px; top: -110px; transform: rotate(-30deg); opacity: .9; pointer-events: none; }
 .top h1 { position: relative; flex: 1; margin: 0; font-size: 24px; font-weight: 800; line-height: 28px; letter-spacing: -0.01em; color: #FFFFFF; }
+.tour-btn { position: relative; display: flex; align-items: center; gap: 5px; height: 35px; padding: 0 12px 0 9px; border: 0; border-radius: 99px; background: rgba(255, 255, 255, .16); color: #FFFFFF; font: 700 13px/16px 'Figtree', system-ui, sans-serif; cursor: pointer; transition: background .12s ease; }
+.tour-btn svg { width: 14px; height: 14px; }
+.tour-btn:hover { background: rgba(255, 255, 255, .26); }
+.tour-btn:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
 .power { position: relative; display: flex; align-items: center; gap: 8px; padding: 4px 4px 4px 12px; border-radius: 99px; background: rgba(255, 255, 255, .16); cursor: pointer; }
 .power-txt { font-size: 13px; font-weight: 700; color: #FFFFFF; }
 
@@ -167,3 +171,31 @@ body.all-off .actions, body.all-off .dims { opacity: .45; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: 0.01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 }
+
+/* Level & languages: a row that opens its own screen, like the phone app's setup */
+button.row.go { width: 100%; border: 0; border-top: 1px solid var(--border-default); background: none; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+button.row.go:hover { background: var(--indigo-50); }
+button.row.go:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: -3px; }
+.chev { flex: none; width: 16px; height: 16px; fill: none; stroke: var(--indigo-700); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#setupLabel.unset { color: var(--indigo-600); font-weight: 700; }
+.card.setup { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; }
+.setup-q { margin: 0; font-size: 15px; font-weight: 800; line-height: 20px; color: var(--text-primary); }
+.setup-list { display: flex; flex-direction: column; gap: 6px; }
+.setup-list.langs { max-height: 188px; overflow-y: auto; padding-right: 2px; }
+.opt { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 6px 12px; border: 1px solid var(--border-default); border-radius: 10px; cursor: pointer; }
+.opt:hover { background: var(--indigo-50); }
+.opt:has(input:checked) { border-color: var(--indigo-500); background: var(--indigo-50); }
+.opt:has(input:disabled) { opacity: .5; cursor: default; }
+.opt input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--indigo-fill, #5362FF); }
+.opt span { display: flex; flex-direction: column; min-width: 0; }
+.opt b { font-size: 14px; font-weight: 700; line-height: 18px; color: var(--text-primary); }
+.opt small { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--text-muted); }
+.opt input:focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
+.setup-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.setup-chips:empty { display: none; }
+.lchip { display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 4px 0 10px; border-radius: 99px; background: var(--indigo-100); color: var(--indigo-900); font: 700 13px/1 'Figtree', system-ui, sans-serif; }
+.lchip button { display: grid; place-items: center; width: 22px; height: 22px; border: 0; border-radius: 99px; background: none; color: var(--indigo-900); font-size: 12px; cursor: pointer; }
+.lchip button:hover { background: var(--indigo-300); }
+#langFind { height: 36px; border: 1px solid #868B99; border-radius: 10px; padding: 0 12px; font: 500 14px/14px 'Figtree', system-ui, sans-serif; color: var(--text-primary); background: var(--surface-card); }
+#langFind:focus { outline: 2px solid var(--indigo-600); outline-offset: 1px; border-color: var(--indigo-600); }
+.card.setup > .hint { margin: 0; }

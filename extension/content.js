@@ -14,7 +14,7 @@
   try { if (prev && prev.retire) prev.retire(false); } catch {}
   document.dispatchEvent(new CustomEvent('linger-retire')); // tell an old copy (in its own script world) to step aside
   document.querySelectorAll('#linger-ui').forEach((n) => n.remove()); // what versions before 0.7 left behind
-  const { PLAIN, D, PHRASES, COMMON } = self.LINGER_WORDS;
+  const { PLAIN, D, PHRASES, COMMON } = self.LINGER_WORDS, EX = self.LINGER_WORDS.EX || {};
   const CITIES = window.LINGER_CITIES || {};
   const api = typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id ? chrome : null;
   const alive = () => !api || !!(chrome.runtime && chrome.runtime.id);
@@ -33,7 +33,12 @@
     bookmark(cardEl, false, cardEl.dataset.label || 'this');
     cardEl.querySelector('#note').textContent = r && r.queued ? 'Removed from your saved words, here and on your phone.' : 'Removed from your saved words.';
   }
+  // The quick tour (tour.html, opened from the Linger menu) runs this script on a practice letter. There, saving is
+  // pretend (nothing reaches saved words or the phone) and settings changes stay on the page.
+  const TOUR = !!window.LINGER_TOUR;
+  const tourSay = (name, detail) => { if (TOUR) window.dispatchEvent(new CustomEvent(name, { detail })); };
   function send(msg) {
+    if (TOUR && (msg.type === 'save' || msg.type === 'unsave')) return Promise.resolve({ ok: true });
     if (!api) return Promise.resolve(null);
     if (!alive()) { retire(true); return Promise.resolve(null); }
     try { return chrome.runtime.sendMessage(msg).catch(() => { if (!alive()) retire(true); return null; }); }
@@ -56,7 +61,8 @@
     return stems.some((s) => s.length > 2 && COMMON.has(s));
   };
   // hard = not among the ~10,000 most common words, or a formal word Linger knows (unless it's very common).
-  // "How many words to underline" (menu, density) moves the lines: Fewer keeps only long rare words and Linger's formal
+  // The reader's English level (menu or phone setup: beginner → more, intermediate → normal, advanced → fewer; see
+  // LINGER_LEVELS in langs.js) sets density, which moves the lines: Fewer keeps only long rare words and Linger's formal
   // words outside the top 6,000; More also takes shorter rare words, formal words from the top 1,200 on, and long
   // words from the rarest part of the 10,000 list (rank 7,000+). Slang is always underlined: it's local, not rare.
   const DENSITY = { fewer: { known: 6000, minLen: 8, tail: Infinity }, normal: { known: 2500, minLen: 6, tail: Infinity }, more: { known: 1200, minLen: 5, tail: 7000 } };
@@ -75,7 +81,7 @@
   }
 
   // ---------- settings ----------
-  const S = { off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' };
+  const S = { off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal', myLangs: [] };
   // AI explanations (Claude) are off until the reader explicitly allows them. aiConsent records that choice ('yes' or
   // 'no') separately from the on/off switch (aiOn): an older aiOn: true is not consent. Nothing goes to Claude without both.
   const aiOK = () => S.aiConsent === 'yes' && S.aiOn === true;
@@ -98,6 +104,8 @@
     .linger-w:hover, .linger-w.linger-on { background: rgba(255, 217, 138, 0.45) !important; }
     .linger-w.linger-seen:not(.linger-swapped) { text-decoration-style: solid !important; text-decoration-color: rgba(184, 110, 0, 0.5) !important; }
     .linger-w.linger-swapped { text-decoration: underline solid #1F8A57 2px !important; text-underline-offset: 3px !important; background: rgba(189, 232, 215, 0.35) !important; }
+    .linger-w.linger-eased { background: none !important; text-decoration: underline dotted #6D79FF 2px !important; text-underline-offset: 3px !important; }
+    .linger-w[data-ez]::after { content: attr(data-ez); display: inline-block !important; margin: 0 1px 0 4px !important; padding: 0 7px !important; border-radius: 6px !important; background: #EAEFFF !important; border: 1px solid #B1B7FF !important; color: #1F2AA8 !important; font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif !important; font-size: min(0.8em, 14px) !important; font-weight: 700 !important; font-style: normal !important; line-height: 1.45 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important; vertical-align: baseline !important; white-space: nowrap !important; }
     .linger-nounder .linger-w:not(.linger-swapped) { text-decoration: none !important; cursor: inherit !important; background: none !important; }
     .linger-big .linger-w { font-size: 1.25em !important; padding: 0 2px !important; }
     ::highlight(linger-sel) { background-color: rgba(255, 217, 138, 0.55); }`;
@@ -143,7 +151,7 @@
     if (S.swap) scheduleSwap();
     if (count > 40) densityTip();
   }
-  // The first page with more than 40 underlines gets a one-time tip about "How many words to underline" (densityTip
+  // The first page with more than 40 underlines gets a one-time tip about "My English level" (densityTip
   // in chrome.storage remembers it was shown, on every site). Only with underlines showing, not on Fewer already.
   let tipAsked = false;
   function densityTip() {
@@ -154,7 +162,7 @@
       try { chrome.storage.local.set({ densityTip: true }); } catch {}
       attach();
       const t = document.createElement('div'); t.className = 'dtip';
-      t.innerHTML = '<span role="status">Lots of underlines? Choose <b>Fewer</b> in the Linger menu, under How many words to underline.</span><button type="button" aria-label="Dismiss tip">Got it</button>';
+      t.innerHTML = '<span role="status">Lots of underlines? Set <b>My English level</b> in the Linger menu, and Linger marks only the words that are hard for you.</span><button type="button" aria-label="Dismiss tip">Got it</button>';
       t.querySelector('button').onclick = () => t.remove();
       layer.appendChild(t);
       setTimeout(() => t.remove(), 20000);
@@ -242,10 +250,10 @@
     .wc { position: fixed; width: 439px; max-width: calc(100vw - 16px); display: flex; flex-direction: column; border-radius: 12px; box-shadow: 0 14px 40px rgba(16, 20, 80, 0.28); font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif; }
     .wc * { font-family: inherit; }
     .wc p { margin: 0; }
-    .wc-top { position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 14px; border: 1px solid #E8E8E8; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(177.958deg, rgb(31, 45, 168) 1.4073%, rgb(84, 100, 217) 105.55%); }
+    .wc-top { flex: none; position: relative; overflow: hidden; display: flex; flex-direction: column; padding: 14px; border: 1px solid #E8E8E8; border-bottom: 0; border-radius: 12px 12px 0 0; background: linear-gradient(177.958deg, rgb(31, 45, 168) 1.4073%, rgb(84, 100, 217) 105.55%); }
     .wc-rings { position: absolute; left: 173.32px; top: -136.47px; width: 344.934px; height: 344.934px; display: flex; align-items: center; justify-content: center; pointer-events: none; }
     .wc-rings img { display: block; transform: rotate(-30deg); flex: none; }
-    .wc-head { position: relative; display: flex; flex-direction: column; gap: 30px; padding-bottom: 4px; }
+    .wc-head { position: relative; display: flex; flex-direction: column; gap: 24px; padding-bottom: 4px; }
     .wc-row { display: flex; align-items: center; justify-content: space-between; }
     .wc-badge { display: flex; align-items: center; height: 22px; padding: 3px 8px; border-radius: 4px; background: #2E50D8; color: #FFFFFF; font-size: 14px; font-weight: 700; line-height: 14px; letter-spacing: 0.14px; white-space: nowrap; }
     .wc-icons { display: flex; gap: 4px; align-items: center; justify-content: flex-end; }
@@ -254,11 +262,11 @@
     .wc-icon:hover { background: rgba(255, 255, 255, 0.16); }
     .wc-icon:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 2px; }
     .wc-saved { color: #FFFFFF; font-size: 12px; font-weight: 700; line-height: 14px; padding: 4px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); margin-right: 4px; }
-    .wc-word { color: #FFFFFF; font-size: 32px; font-weight: 800; line-height: 24px; min-height: 27.668px; overflow-wrap: anywhere; }
-    .wc-body { display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; border: 1px solid #E8E8E8; border-radius: 0 0 12px 12px; background: linear-gradient(to right, #FFFFFF, #FCFDFF); }
-    .wc-meaning { color: #252A39; font-size: 20px; font-weight: 600; line-height: 22px; }
+    .wc-word { color: #FFFFFF; font-size: 32px; font-weight: 800; line-height: 36px; overflow-wrap: anywhere; }
+    .wc-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #C9CEF5 transparent; display: flex; flex-direction: column; gap: 16px; padding: 14px 14px 18px; border: 1px solid #E8E8E8; border-radius: 0 0 12px 12px; background: linear-gradient(to right, #FFFFFF, #FCFDFF); }
+    .wc-meaning { color: #252A39; font-size: 20px; font-weight: 600; line-height: 27px; overflow-wrap: anywhere; }
     .wc-ctx { display: flex; flex-direction: column; gap: 8px; }
-    .wc-syn { display: flex; flex-direction: column; gap: 16px; }
+    .wc-syn { display: flex; flex-direction: column; gap: 10px; }
     .wc-syn[hidden], .wc-ctx[hidden] { display: none; }
     .wc-chips { display: flex; flex-wrap: wrap; gap: 4px; }
     .wc-chip { display: inline-flex; align-items: center; height: 36px; padding: 0 18px; border: 1px solid rgba(255, 255, 255, 0.35); border-radius: 999px; background: #EAEFFF; color: #4451E0; font-size: 14px; font-weight: 700; line-height: 20px; white-space: nowrap; }
@@ -269,26 +277,73 @@
     .wc-local { color: #252A39; font-size: 16px; font-weight: 600; line-height: 22px; }
     .wc-note { color: #5B6070; font-size: 13px; font-weight: 600; line-height: 18px; }
     .wc-note:empty { display: none; }
-    .wc-consent { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-weight: 500; }
+    .wc-consent { display: flex; flex-direction: column; gap: 10px; padding: 12px; font-size: 14px; line-height: 20px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-weight: 500; }
     .wc-consent b { font-weight: 700; color: #14161F; }
     .wc-consent-btns { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
     .wc-consent button { height: 36px; padding: 0 14px; border-radius: 99px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
     .wc-consent .wc-no { border: 1px solid #B1B7FF; background: #FFFFFF; color: #1F2AA8; }
     .wc-consent .wc-yes { border: 0; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; }
     .wc-consent button:focus-visible { outline: 3px solid #1F2AA8; outline-offset: 2px; }
-    .wc-words { display: flex; flex-direction: column; gap: 12px; }
-    .wc-msg { color: #FFFFFF; font-size: 20px; font-weight: 600; line-height: 22px; }
+    .wc-words { display: flex; flex-direction: column; gap: 10px; }
+    .wc-msg { color: #FFFFFF; font-size: 20px; font-weight: 600; line-height: 24px; }
     /* Highlighted phrase or sentence: same card, the text as the title, plain words + hard words in the body */
-    .wc-word.wc-phrase { font-size: 22px; line-height: 28px; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-    .wc-def { color: #252A39; font-size: 16px; font-weight: 600; line-height: 22px; overflow-wrap: anywhere; }
+    .wc-word.wc-phrase { font-size: 22px; line-height: 28px; font-weight: 800; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+    .wc-def { color: #252A39; font-size: 16px; font-weight: 600; line-height: 24px; overflow-wrap: anywhere; }
     .wc-def b { color: #2B39B2; font-weight: 800; }
     .wc-easy { color: #5B6070; }
     .wc-trbox { background: #F0FFFA; }
     .wc-trhead { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .wc-hlang { display: contents; }
+    .wc-hl-lang { position: relative; display: inline-flex; align-items: center; gap: 3px; height: 26px; margin-right: 4px; padding: 0 4px 0 7px; border-radius: 99px; background: rgba(255, 255, 255, 0.16); color: #FFFFFF; cursor: pointer; }
+    .wc-hl-lang:hover { background: rgba(255, 255, 255, 0.26); }
+    .wc-hl-lang:focus-within { outline: 2px solid #FFFFFF; outline-offset: 1px; }
+    .wc-hl-lang svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+    .wc-hl-lang select { max-width: 96px; height: 24px; padding: 0 16px 0 2px; border: 0; background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 2px center / 11px; -webkit-appearance: none; appearance: none; color: #FFFFFF; font: inherit; font-size: 12px; font-weight: 700; text-overflow: ellipsis; cursor: pointer; outline: none; }
+    .wc-hl-lang select option { color: #14161F; background: #FFFFFF; }
     .wc-lang { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 0 4px 0 10px; height: 32px; border: 1px solid #6D79FF; border-radius: 99px; background: #FFFFFF; color: #1F2AA8; font-size: 13px; font-weight: 700; cursor: pointer; }
     .wc-lang select { max-width: 170px; height: 30px; border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; }
     .wc-lang:focus-within { outline: 2px solid #4451E0; outline-offset: 2px; }
     .wc-tr { color: #115940; font-size: 20px; font-weight: 700; line-height: 26px; overflow-wrap: anywhere; }
+    /* Less on screen at once (user testing: cards felt text-heavy): a picture for the meaning, extra detail tucked into
+       dropdowns, and a reply box for follow-up questions. */
+    .wc-defrow { display: flex; align-items: flex-start; gap: 10px; }
+    .wc-top { cursor: grab; touch-action: none; user-select: none; }
+    .wc.wc-dragging .wc-top { cursor: grabbing; }
+    .wc.wc-dragging { box-shadow: 0 20px 50px rgba(16, 20, 80, 0.36); }
+    .wc-top button, .wc-top select { cursor: pointer; }
+    .wc-grip { position: absolute; z-index: 1; left: 50%; top: 4px; width: 44px; height: 12px; margin-left: -22px; padding: 0; border: 0; border-radius: 99px; background: transparent; cursor: grab !important; }
+    .wc-grip::before { content: ''; position: absolute; left: 6px; right: 6px; top: 4px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.55); }
+    .wc-grip:hover::before { background: rgba(255, 255, 255, 0.85); }
+    .wc-grip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 1px; }
+    .wc-loading { color: #5B6070; font-style: italic; }
+    .wc-hl { background: #DCE3FF; color: #14183A; padding: 1px 4px; margin: 0 -2px; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+    .wc-emoji { flex: none; width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px; background: #F1F3FF; font-size: 27px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; }
+    .wc-ez { display: inline-block; margin-left: 6px; padding: 0 8px; border-radius: 6px; background: #EAEFFF; border: 1px solid #B1B7FF; color: #1F2AA8; font-size: 14px; font-weight: 700; line-height: 22px; white-space: nowrap; }
+    .wc-more { border: 1px solid #E2E6FF; border-radius: 12px; background: #FAFBFF; }
+    .wc-more[hidden] { display: none; }
+    .wc-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 14px; list-style: none; cursor: pointer; color: #1F2AA8; font-size: 15px; font-weight: 700; line-height: 20px; border-radius: 12px; }
+    .wc-more > summary::-webkit-details-marker { display: none; }
+    .wc-more > summary::after { content: ''; width: 7px; height: 7px; margin-right: 3px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg) translateY(-2px); transition: transform .15s; }
+    .wc-more[open] > summary::after { transform: rotate(-135deg) translateY(-2px); }
+    .wc-more > summary:hover { background: #F1F3FF; }
+    .wc-more > summary:focus-visible { outline: 2px solid #4451E0; outline-offset: 1px; }
+    .wc-more-in { display: flex; flex-direction: column; gap: 10px; padding: 2px 14px 14px; }
+    .wc-reply { display: flex; flex-direction: column; gap: 10px; padding-top: 14px; border-top: 1px solid #EEF0F6; }
+    .wc-reply[hidden] { display: none; }
+    .wc-thread { display: flex; flex-direction: column; gap: 6px; }
+    .wc-thread:empty { display: none; }
+    .wc-q { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 3px 12px; background: #5362FF; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+    .wc-a { padding: 10px 12px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-size: 15px; font-weight: 500; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .wc-a.wait { color: #5B6070; font-style: italic; }
+    .wc-a.err { background: #FFE7DF; color: #A81F64; }
+    .wc-ask { display: flex; align-items: center; gap: 6px; margin: 0; }
+    .wc-ask input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 2px solid #C4C8D4; border-radius: 99px; background: #FFFFFF; color: #252A39; font-size: 15px; font-weight: 600; }
+    .wc-ask input::placeholder { color: #6B7080; }
+    .wc-ask input:focus { outline: 2px solid #4451E0; outline-offset: 1px; border-color: #4451E0; }
+    .wc-ask button { flex: none; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: linear-gradient(90deg, #5362FF, #2B39B2); color: #FFFFFF; cursor: pointer; }
+    .wc-ask button:disabled { opacity: .5; cursor: default; }
+    .wc-ask button svg { width: 22px; height: 22px; display: block; }
+    .wc-ask button:focus-visible { outline: 2px solid #1F2AA8; outline-offset: 2px; }
     /* Whole-page translation bar */
     .tbar { position: fixed; left: 50%; top: 12px; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; max-width: calc(100vw - 24px); padding: 8px 8px 8px 16px; border-radius: 99px; background: linear-gradient(90deg, #1F2DA8, #5464D9); color: #FFFFFF; font-size: 14px; font-weight: 700; box-shadow: 0 8px 24px rgba(16, 20, 80, 0.3); font-family: 'Linger Figtree', 'Figtree', system-ui, sans-serif; }
     .tbar span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -531,30 +586,37 @@
   }
   // The "In <your language>" box on a word or phrase card. isCurrent: is this card still the open one.
   // A language menu on the card itself: pick or switch the language right there (it also becomes "My language").
+  // A small language menu in the card's blue header: pick or switch the language right there (it also becomes
+  // "My language"). The translation itself shows in the card's body.
   function langMenu(to) {
-    const opts = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en')
-      .map((l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}>${esc(l.own === l.name ? l.name : `${l.own} · ${l.name}`)}</option>`).join('');
-    return `<label class="wc-lang"><span aria-hidden="true">🌐</span><select id="trLang" aria-label="${to ? 'Change the translation language' : 'Translate into your language'}">
-      <option value="">${to ? 'No translation' : 'Translate to…'}</option>${opts}</select></label>`;
+    // The reader's own languages (from setup, in the menu or the phone app) come first, so they're quick to find.
+    const all = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en'), mine = (Array.isArray(S.myLangs) ? S.myLangs : []).filter((c) => all.some((l) => l.code === c));
+    const opt = (l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}${l.own !== l.name ? ` title="${esc(l.name)}"` : ''}>${esc(l.own)}</option>`;
+    const opts = mine.length
+      ? `<optgroup label="Your languages">${mine.map((c) => opt(all.find((l) => l.code === c))).join('')}</optgroup><optgroup label="All languages">${all.filter((l) => !mine.includes(l.code)).map(opt).join('')}</optgroup>`
+      : all.map(opt).join('');
+    return `<label class="wc-hl-lang" title="${to ? 'Change the translation language' : 'Translate into your language'}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg><select id="trLang" aria-label="${to ? 'Change the translation language' : 'Translate into your language'}">
+      <option value="">${to ? 'English only' : 'Translate'}</option>${opts}</select></label>`;
   }
   function addTranslation(isCurrent, rect, text, context, withSentence) {
     const to = S.transLang;
     if (!card) return;
-    const el = card.querySelector('#tr');
+    const el = card.querySelector('#tr'), head = card.querySelector('#hlang');
     const again = () => addTranslation(isCurrent, rect, text, context, withSentence);
     const wire = () => {
-      el.querySelector('#trLang').onchange = (e) => {
+      head.innerHTML = langMenu(to);
+      head.querySelector('#trLang').onchange = (e) => {
         S.transLang = e.target.value;
         try { if (api && alive()) chrome.storage.local.set({ transLang: S.transLang }); } catch {}
         again(); place(card, rect());
       };
     };
+    wire();
+    if (!to) { el.hidden = true; el.innerHTML = ''; return; }
     el.hidden = false;
-    if (!to) { el.innerHTML = `<div class="wc-trhead">${langMenu('')}</div>`; wire(); return; }
     const L = LANG(to), dir = rtl(to) ? 'rtl' : 'auto';
     const tl = (t, cls, quote) => `<p class="${cls}" dir="${dir}" lang="${esc(to)}">${quote ? '“' : ''}${esc(t)}${quote ? '”' : ''}</p>`;
-    el.innerHTML = `<div class="wc-trhead"><p class="wc-lbl">In ${esc(L.own)}:</p>${langMenu(to)}</div><div class="wc-box wc-trbox"><p class="wc-note">Translating…</p></div>`;
-    wire();
+    el.innerHTML = `<p class="wc-lbl">In ${esc(L.own)}:</p><div class="wc-box wc-trbox"><p class="wc-note">Translating…</p></div>`;
     const box = el.querySelector('.wc-trbox');
     const onProgress = (p) => { if (isCurrent()) box.innerHTML = `<p class="wc-note">Getting ${esc(L.name)} ready on this laptop (first time only)… ${Math.round(p * 100)}%</p>`; };
     translate(text, { to, context, withSentence, onProgress }).then((r) => {
@@ -582,14 +644,29 @@
     if (cardRange && HL) HL.delete('linger-sel'); cardRange = null;
     window.dispatchEvent(new CustomEvent('linger-card-closed'));
   }
+  // The card sits a little below the word or highlight, never on top of it (it covered the text in user testing).
+  // Its height is capped (the body scrolls), so it fits in the room below; only when there's clearly more room above
+  // does it go above. Once placed, it keeps its side while its content loads, instead of jumping around.
+  const CARD_MAX = 560, CARD_GAP = 12;
   function place(el, rect) {
-    const w = el.offsetWidth, h = el.offsetHeight;
-    let x = Math.min(Math.max(8, rect.left), innerWidth - w - 8);
-    let y = rect.bottom + 8;
-    const below = !(y + h > innerHeight - 8);
-    if (!below) y = Math.max(8, rect.top - h - 8);
+    const isCard = el.classList.contains('wc');
+    if (isCard && !el.dataset.grip) makeMovable(el);
+    // Moved by the reader: it stays where they put it (scrolling and new content don't pull it back to the word).
+    if (isCard && el.dataset.moved) { keepOnScreen(el); return; }
+    if (isCard) el.style.maxHeight = '';
+    const w = el.offsetWidth, natural = el.offsetHeight;
+    const x = Math.min(Math.max(8, rect.left), innerWidth - w - 8);
+    const roomBelow = innerHeight - rect.bottom - CARD_GAP - 8, roomAbove = rect.top - CARD_GAP - 8;
+    const want = isCard ? Math.min(natural, CARD_MAX) : natural;
+    let below = el.dataset.side ? el.dataset.side === 'below' : want <= roomBelow || roomBelow >= roomAbove;
+    if (el.dataset.side && (below ? roomBelow : roomAbove) < Math.min(want, 220) && (below ? roomAbove : roomBelow) > (below ? roomBelow : roomAbove)) below = !below; // scrolled to the edge
+    if (isCard) el.dataset.side = below ? 'below' : 'above';
+    const h = isCard ? Math.max(Math.min(want, below ? roomBelow : roomAbove), Math.min(want, 140)) : natural;
+    if (isCard) el.style.maxHeight = h + 'px';
+    let y = below ? rect.bottom + CARD_GAP : rect.top - CARD_GAP - h;
+    y = Math.min(Math.max(8, y), innerHeight - h - 8);
     el.style.left = x + 'px'; el.style.top = y + 'px';
-    if (!el.classList.contains('wc')) return;
+    if (!isCard) return;
     // The tail points at the word (when the card sits right next to it), and the card grows out of that point.
     const tail = Math.min(Math.max(18, rect.left + Math.min(rect.width, 160) / 2 - x), w - 18);
     const near = below ? y - rect.bottom < 14 : rect.top - (y + h) < 14;
@@ -602,7 +679,164 @@
       if (!calm()) el.classList.add('wc-in');
     }
   }
+  // Move the card out of the way to read more of the page: drag its blue header (or the grip bar at its top), or
+  // focus the grip and use the arrow keys. Double-click the grip to put it back next to the text.
+  function keepOnScreen(el) {
+    el.style.maxHeight = '';
+    const w = el.offsetWidth, h = Math.min(el.offsetHeight, CARD_MAX, innerHeight - 16);
+    el.style.maxHeight = h + 'px';
+    const x = Math.min(Math.max(8, parseFloat(el.style.left) || 8), innerWidth - w - 8);
+    const y = Math.min(Math.max(8, parseFloat(el.style.top) || 8), innerHeight - h - 8);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  }
+  function makeMovable(el) {
+    el.dataset.grip = '1';
+    const top = el.querySelector('.wc-top');
+    if (!top) return;
+    const grip = document.createElement('button');
+    grip.type = 'button'; grip.className = 'wc-grip';
+    grip.title = 'Drag to move. Double-click to put it back.';
+    grip.setAttribute('aria-label', 'Move this card (arrow keys). Double-click to put it back.');
+    top.prepend(grip);
+    const moved = () => { if (!el.dataset.moved) tourSay('linger-card-moved'); el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
+    top.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target.closest('button, select, label, a, input') && e.target !== grip)) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      let dragging = false;
+      top.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        if (!dragging && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; // a click, not a drag
+        if (!dragging) { dragging = true; moved(); el.classList.add('wc-dragging'); }
+        el.style.left = ev.clientX - dx + 'px'; el.style.top = ev.clientY - dy + 'px';
+        keepOnScreen(el);
+      };
+      const up = () => { top.removeEventListener('pointermove', move); top.removeEventListener('pointerup', up); top.removeEventListener('pointercancel', up); el.classList.remove('wc-dragging'); };
+      top.addEventListener('pointermove', move); top.addEventListener('pointerup', up); top.addEventListener('pointercancel', up);
+    });
+    grip.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const step = e.shiftKey ? 80 : 20;
+      moved();
+      el.style.left = (parseFloat(el.style.left) || 0) + d[0] * step + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + d[1] * step + 'px';
+      keepOnScreen(el);
+    });
+    grip.addEventListener('dblclick', () => {
+      delete el.dataset.moved; delete el.dataset.side;
+      const target = cardSpan || cardRange;
+      if (target) place(el, target.getBoundingClientRect());
+    });
+  }
+  // ---------- pieces shared by word and phrase cards ----------
+  // A sentence ends at . ! or ? followed by a capital letter, so "e.g. money" or "etc. and" don't cut it short.
+  const SENT_END = /(?<=[.!?]["”’)]?)\s+(?=[A-Z"“(])/;
+  // Definitions kept short: the first sentence, and no more than about 120 letters.
+  function concise(t) {
+    t = String(t || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    const first = t.split(SENT_END)[0];
+    if (first.length <= 130) return first;
+    const cut = first.slice(0, 120), at = Math.max(cut.lastIndexOf('; '), cut.lastIndexOf(', '));
+    return (at > 50 ? cut.slice(0, at) : cut.replace(/\s+\S*$/, '')) + '…';
+  }
+  // A one- or two-word "definition" ("Late.") reads like a synonym, not a definition. Those words go with the
+  // synonyms instead, and the definition comes from the dictionary or Claude. Only when there's nothing else does a
+  // short word become a sentence.
+  const tooShort = (t) => String(t || '').replace(/[.!?…]+$/, '').trim().split(/\s+/).filter(Boolean).length <= 2;
+  const asSentence = (w) => `A word that means “${String(w).replace(/[.!?…]+$/, '').trim().toLowerCase()}”.`;
+  // The definition highlighted like the key line of an AI answer in search: its first sentence gets the marker,
+  // anything after it stays plain.
+  function marked(t) {
+    t = String(t || '').trim();
+    const [first, ...rest] = t.split(SENT_END);
+    return `<mark class="wc-hl">${esc(first)}</mark>${rest.length ? ' ' + esc(rest.join(' ')) : ''}`;
+  }
+  // A picture for the meaning. Claude picks one when AI explanations are on; otherwise a few clear, common topics
+  // (money, home, law, dates, not allowed…) get one from the definition, and everything else gets none: no picture
+  // is better than a misleading one.
+  const EMOJI = [
+    [/\b(pay|pays|paid|payment|money|cost|costs|fee|fees|price|cash|dollars?|debt|owe|owed|charge|charges|refund|deposit|rent)\b/i, '💵'],
+    [/\b(house|home|apartment|landlord|tenant|tenants|lease|renter|housing)\b/i, '🏠'],
+    [/\b(law|laws|legal|court|judge|lawyer|contract|lawsuit)\b/i, '⚖️'],
+    [/\b(deadline|due date|calendar|schedule|appointment)\b/i, '📅'],
+    [/\b(not allowed|forbid|forbidden|prohibit|prohibited|ban|banned)\b/i, '🚫'],
+    [/\b(doctor|hospital|medicine|medical|illness|disease|sick)\b/i, '🩺'],
+    [/\b(form|document|letter|signature|sign)\b/i, '📝'],
+    [/\b(job|work|employer|employee|employment|salary|wage)\b/i, '💼'],
+    [/\b(warn|warning|danger|dangerous|risk)\b/i, '⚠️'],
+    [/\b(agree|agreement|approve|approval|permission|allow|allowed)\b/i, '✅'],
+    [/\b(food|eat|meal|cook)\b/i, '🍽️'],
+    [/\b(happy|joy|glad|pleased)\b/i, '😊'],
+    [/\b(sad|sorrow|grief|unhappy)\b/i, '😢'],
+    [/\b(angry|anger|annoyed|upset)\b/i, '😠'],
+  ];
+  const emojiFor = (t) => { const hit = t && EMOJI.find(([re]) => re.test(t)); return hit ? hit[1] : ''; };
+  const emojiHtml = (e) => (e ? `<span class="wc-emoji" aria-hidden="true">${esc(e)}</span>` : '');
+  // The paragraph around something on the page (swapped words read as their originals), for follow-up questions.
+  function paraAround(node) {
+    const el = node && (node.nodeType === 1 ? node : node.parentElement);
+    const block = el && el.closest('p, li, td, th, dd, dt, blockquote, h1, h2, h3, h4, h5, h6, figcaption, article, section, div');
+    if (!block) return '';
+    let text;
+    if (block.querySelector('.linger-w[data-orig]')) { const c = block.cloneNode(true); c.querySelectorAll('.linger-w[data-orig]').forEach((x) => { x.textContent = x.dataset.orig; }); text = c.textContent || ''; }
+    else text = block.innerText || block.textContent || '';
+    return text.replace(/\s+/g, ' ').trim().slice(0, 2000);
+  }
+  // Reply box at the bottom of a card (like follow-ups under an AI answer in search): ask about anything on the card
+  // you still don't understand. Claude gets the highlighted text, what the card said, the paragraph around it, and
+  // the questions so far. Only with AI explanations allowed; hidden when the reader said no to AI.
+  async function askFollowUp(body) {
+    if (api) return send({ type: 'ai-ask', body });
+    if (!window.LINGER_AI_URL) return { error: 'off' };
+    try { const r = await fetch(window.LINGER_AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); return r.ok ? await r.json() : { error: 'failed' }; }
+    catch { return { error: 'failed' }; }
+  }
+  function replyBox({ isCur, topic, seed, context, rect }) {
+    const el = card && card.querySelector('#reply');
+    if (!el) return;
+    if (S.aiConsent === 'no' || S.aiOn === false) { el.hidden = true; return; } // the reader chose no AI
+    el.hidden = false;
+    el.innerHTML = `<div class="wc-thread" aria-live="polite"></div>
+      <form class="wc-ask"><input type="text" maxlength="300" placeholder="Still confused? Ask for an example…" aria-label="Ask a question about ${esc(topic.length > 40 ? topic.slice(0, 40) + '…' : topic)}"><button type="submit" aria-label="Send">${ICON_UP}</button></form>`;
+    const thread = el.querySelector('.wc-thread'), input = el.querySelector('input'), btn = el.querySelector('button[type=submit]');
+    const hist = [];
+    let busy = false;
+    const bubble = (cls, t) => { const b = document.createElement('div'); b.className = cls; b.textContent = t; thread.appendChild(b); return b; };
+    const scrollDown = () => { const body = card && card.querySelector('.wc-body'); if (body) body.scrollTop = body.scrollHeight; };
+    async function go(q) {
+      q = String(q || '').trim();
+      if (!q || busy || !isCur()) return;
+      if (!aiOK()) { card.querySelector('#note').textContent = 'Allow AI explanations above to ask Linger a question.'; return; }
+      busy = true; btn.disabled = true; input.value = '';
+      bubble('wc-q', q);
+      const wait = bubble('wc-a wait', '✦ Thinking…');
+      place(card, rect()); scrollDown();
+      const first = seed();
+      const history = [...(first ? [{ q: `What does “${topic}” mean here?`, a: first }] : []), ...hist].slice(-8);
+      const L = myLang();
+      let r = null;
+      try { r = await askFollowUp({ mode: 'ask', question: q, history, page: context, title: document.title, site: host, focus: topic, ...(L ? { lang: L, langName: LANG(L).name } : {}) }); } catch {}
+      busy = false; btn.disabled = false;
+      if (!isCur()) return;
+      if (r && r.answer) {
+        const a = r.answer.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '');
+        hist.push({ q, a });
+        wait.className = 'wc-a'; wait.textContent = a;
+        if (L) { wait.lang = L; wait.dir = rtl(L) ? 'rtl' : 'auto'; }
+      } else { wait.className = 'wc-a err'; wait.textContent = ERR[r && (r.error === 'busy' || r.error === 'off') ? r.error : 'failed']; }
+      place(card, rect()); scrollDown();
+      input.focus({ preventScroll: true });
+    }
+    el.querySelector('form').onsubmit = (e) => { e.preventDefault(); go(input.value); };
+    // Typing in the box must not trigger the page's own keyboard shortcuts.
+    ['keydown', 'keyup', 'keypress'].forEach((t) => input.addEventListener(t, (e) => e.stopPropagation()));
+  }
+
   // Open the card for an underlined word (or any word picked with a double-click).
+  // Definition (short), synonyms, an "In context" dropdown (what it means in this sentence + a new simple example),
+  // and a reply box. It never repeats the page's own sentence back: the reader has just read it.
   async function openCard(sp) {
     if (dead) return;
     attach(); closeCard();
@@ -610,7 +844,11 @@
     const raw = sp.dataset.orig || sp.textContent, k = keyOf(raw); // a swapped word opens the original word's card
     const sl = SLANG[k], d = D[k];
     const kind = sl ? 'slang' : sp.dataset.kind || (PLAIN[k] !== undefined ? 'hard' : 'common');
-    let meaning = (sl && sl.meaning) || (d && d.meaning) || (PLAIN[k] ? cap(PLAIN[k]) + '.' : '');
+    // meaning: the definition (Linger's own list or the dictionary). here: what Claude says it means in this sentence.
+    const oneWord = PLAIN[k] ? cap(PLAIN[k]) + '.' : ''; // Linger's easier word: a synonym, used as a definition only as a last resort
+    let meaning = [(sl && sl.meaning), (d && d.meaning)].find((x) => x && !tooShort(x)) || '';
+    let here = '', emo = '';
+    let aiDone = !aiOK(); // with AI allowed, the definition waits for Claude (no dictionary meaning flashing first)
     const sentence = sentenceAround(sp);
     const plain = plainify(sentence);
     addFonts();
@@ -631,8 +869,28 @@
     // Ask Claude right away (in parallel with the dictionary) what the word means here, easier words, and a simple example.
     const aiP = askAI('word', raw, sentence);
     if (dead) return closeCard(); // this copy just found out the extension was updated
-    if (d && simple(d.sentence)) useExample(d.sentence);
-    else if (sl && simple(sl.sentence)) useExample(sl.sentence);
+    // First example: Linger's own (the word list's sentence, or its everyday example for the word or its base form).
+    const base = [k, k.replace(/ies$/, 'y'), k.replace(/s$/, ''), k.replace(/ed$/, ''), k.replace(/ed$/, 'e')];
+    const own = [d && d.sentence, sl && sl.sentence, ...base.map((b) => EX[b])].find((t) => t && simple(t));
+    if (own) useExample(own);
+    let exDone = !!own; // "See it in a sentence" shows Loading… until the dictionary (and Claude) have had their turn
+    // Still no example once Claude and the dictionary have answered: ask Claude for just one sentence (the same way the
+    // reply box asks), so the dropdown has an example whenever AI is allowed. exAsk: '' (not yet), 'asking', 'done'.
+    let exAsk = '';
+    const cleanEx = (t) => String(t || '').replace(/\*\*/g, '').trim().split(/\n+/)[0].replace(/^(example( sentence)?:\s*)/i, '').replace(/^["“‘']+|["”’']+$/g, '').trim();
+    async function askExample() {
+      if (exAsk || ctx.loc || !aiOK() || !aiDone || !exDone || !card || cardSpan !== sp) return;
+      exAsk = 'asking'; redraw();
+      let r = null;
+      try {
+        r = await askFollowUp({ mode: 'ask', focus: raw, page: sentence, title: document.title, site: host, history: [],
+          question: `Write one new, simple example sentence (6 to 12 common words) that uses the word “${raw}” with the same meaning it has here, about an everyday situation. Don’t reuse the page’s sentence. Reply with only the sentence.` });
+      } catch {}
+      exAsk = 'done';
+      const t = cleanEx(r && r.answer), n = t.split(/\s+/).length;
+      if (!ctx.loc && t && locate(t) && n >= 4 && n <= 20 && !samePage(t)) useExample(t);
+      redraw();
+    }
     if (PLAIN[k] && PLAIN[k].split(/\s+/).length <= 2) addSyns([PLAIN[k]]);
     const hl = (t, loc) => `${esc(t.slice(0, loc.at))}<b>${esc(t.slice(loc.at, loc.at + loc.len))}</b>${esc(t.slice(loc.at + loc.len))}`;
     // The example with the easiest synonym: Claude's version if it wrote one, else the synonym put in the word's place.
@@ -649,20 +907,42 @@
     function synHtml() {
       return ctx.syns.length ? `<p class="wc-lbl">Synonyms:</p><div class="wc-chips">${ctx.syns.map((w) => `<span class="wc-chip">${esc(cap(w))}</span>`).join('')}</div>` : '';
     }
+    function defHtml() {
+      // No definition from the dictionary: Claude's meaning is the definition (and isn't repeated under In context).
+      const def = bestDef();
+      return `<p class="wc-lbl">Definition:</p><div class="wc-defrow">${emojiHtml(emo || emojiFor(def))}<p class="wc-meaning" id="m">${def ? marked(def) : 'Looking up…'}</p></div>`;
+    }
+    // With AI allowed: Claude's meaning in this sentence (the dictionary's first sense is often the wrong one).
+    // Without AI, or if Claude doesn't answer: the dictionary's definition when it's a real one (a few words or a
+    // sentence), else Linger's easier word turned into a sentence.
+    function bestDef() {
+      if (here) return concise(here);
+      if (!aiDone) return '';
+      if (meaning && !tooShort(meaning)) return concise(meaning);
+      if (meaning) return asSentence(meaning);
+      return '';
+    }
     function ctxHtml() {
       const local = sl && sl.local ? `<p class="wc-lbl">Local note (${esc(sl.city)}):</p><p class="wc-local">${esc(sl.local)}</p>` : '';
       const easy = easyHtml();
-      if (!ctx.loc && !local) return '';
-      return `<p class="wc-lbl">In context:</p><div class="wc-box">
-          ${ctx.loc ? `<p class="wc-lbl">This word:</p><p class="wc-s">“${hl(ctx.ex, ctx.loc)}”</p>` : ''}
-          ${easy ? `<p class="wc-lbl">Synonym:</p><p class="wc-s">“${easy}”</p>` : ''}
-          ${local}</div>`;
+      const inHere = here && concise(here) !== bestDef() ? `<p class="wc-lbl">In this sentence:</p><p class="wc-local">${esc(here)}</p>` : '';
+      if (!ctx.loc && !local && !inHere) {
+        // Always there: Loading… while Linger looks, then a way to get one (asking Linger, or turning AI on).
+        if (!exDone || (aiOK() && (!aiDone || exAsk !== 'done'))) return '<p class="wc-local">Loading…</p>';
+        const canAsk = !(S.aiConsent === 'no' || S.aiOn === false);
+        return `<p class="wc-local">${canAsk ? 'No example yet. Ask below, like “Give me an example sentence.”' : 'Turn on AI explanations in the Linger menu to see an example sentence.'}</p>`;
+      }
+      return `${inHere}
+          ${ctx.loc ? `<p class="wc-lbl">Example:</p><p class="wc-s">“${hl(ctx.ex, ctx.loc)}”</p>` : ''}
+          ${easy ? `<p class="wc-lbl">With an easier word:</p><p class="wc-s">“${easy}”</p>` : ''}
+          ${local}`;
     }
     const redraw = () => {
       if (!card || cardSpan !== sp) return;
+      card.querySelector('#def').innerHTML = defHtml();
       const sy = card.querySelector('#syn'), el = card.querySelector('#ctx');
       sy.innerHTML = synHtml(); sy.hidden = !sy.innerHTML.trim();
-      el.innerHTML = ctxHtml(); el.hidden = !el.innerHTML.trim();
+      el.innerHTML = ctxHtml(); card.querySelector('#ctxd').hidden = card.classList.contains('wc-missing');
       place(card, sp.getBoundingClientRect());
     };
     const badge = kind === 'slang' ? 'Local Slang' : kind === 'hard' ? 'Hard Word' : 'Word';
@@ -672,25 +952,30 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${badge}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Say ${esc(raw)} out loud" title="Hear it"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save ${esc(raw)} to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word">${esc(cap(raw))}</p></div>
         </div></div>
       <div class="wc-body">
-        <p class="wc-meaning" id="m">${meaning ? esc(meaning) : 'Looking up…'}</p>
+        <div class="wc-ctx" id="def"></div>
         <div class="wc-syn" id="syn"></div>
-        <div class="wc-ctx" id="ctx"></div>
+        <details class="wc-more" id="ctxd"><summary>See it in a sentence</summary><div class="wc-more-in" id="ctx"></div></details>
         <div class="wc-ctx" id="tr" hidden></div>
         <p class="wc-note" id="ai">${aiOK() ? AI_WAIT : ''}</p>
+        <div class="wc-reply" id="reply" hidden></div>
         <p class="wc-note" id="note"></p>
       </div>`;
     layer.appendChild(card);
     redraw();
+    tourSay('linger-card-opened', { type: 'word' });
+    // The dropdown changes the card's height: keep it in place (and scrolled to what just opened).
+    card.querySelector('#ctxd').addEventListener('toggle', (e) => { if (card && cardSpan === sp) { place(card, sp.getBoundingClientRect()); if (e.target.open) e.target.scrollIntoView({ block: 'nearest' }); } });
     if (aiOK()) waitCycle(card.querySelector('#ai'));
     addTranslation(() => card && cardSpan === sp, () => sp.getBoundingClientRect(), raw, usable(sentence) ? sentence : '', true);
+    replyBox({ isCur: () => card && cardSpan === sp, topic: raw, seed: () => here || meaning, context: paraAround(sp) || sentence, rect: () => sp.getBoundingClientRect() });
     card.querySelector('#hear').onclick = () => speakIt(raw);
-    // Try an easier word: point at a synonym and it takes the word's place in the "This word" sentence.
+    // Try an easier word: point at a synonym and it takes the word's place in the example sentence.
     const tryWord = (chipEl) => {
       const b = card && card.querySelector('#ctx .wc-s b');
       card.querySelectorAll('.wc-chip.on').forEach((c) => c.classList.remove('on'));
@@ -703,17 +988,18 @@
     };
     card.addEventListener('pointerover', (e) => { const c = e.target.closest('.wc-chip'); if (c && !c.classList.contains('on')) tryWord(c); });
     card.addEventListener('pointerout', (e) => { const c = e.target.closest('.wc-chip'); if (c && !(e.relatedTarget && c.contains(e.relatedTarget))) tryWord(null); });
-    // Claude's answer: the meaning in this sentence, and easier words that fit here.
+    // Claude's answer: the meaning in this sentence, easier words that fit here, and a picture.
     const useAI = (a) => {
       if (!card || cardSpan !== sp) return;
-      card.querySelector('#ai').textContent = !a && aiOK() ? 'Linger AI didn’t answer this time, so this is the dictionary meaning. Click the word again to retry.' : '';
-      if (!a || !a.meaning) return;
-      meaning = a.meaning; ctx.ai = true;
-      card.querySelector('#m').textContent = meaning;
+      aiDone = true;
+      card.querySelector('#ai').textContent = ''; // no answer: the dictionary meaning shows, without a note about it
+      if (!a || !a.meaning) { redraw(); askExample(); return; }
+      here = a.meaning; ctx.ai = true;
+      if (a.emoji) emo = a.emoji;
       if ((a.synonyms || []).length) { ctx.syns = []; addSyns(a.synonyms); }
       // Claude's own simple sentence (needs the updated AI server; older servers don't send one).
       if (a.example && locate(a.example) && !samePage(a.example)) useExample(a.example, a.exampleEasy);
-      redraw();
+      redraw(); askExample();
     };
     if (aiOK()) aiP.then(useAI);
     // Allowed from this card: ask Claude now. If the card already turned red (not in the dictionary), open it again,
@@ -725,12 +1011,14 @@
         openCard(sp).catch(() => {}); if (opener) { cardOpener = opener; focusCard(); }
         return;
       }
+      aiDone = false; redraw();
       allowP = askAI('word', raw, sentence); allowP.then(useAI);
     });
     // Not in the dictionary: the red card with just the word (and the speaker and bookmark still work).
     function showMissing() {
       if (!card || cardSpan !== sp) return;
       card.classList.add('wc-missing');
+      card.querySelector('#ctxd').hidden = true; // nothing to show for a word Linger can't find
       card.querySelector('.wc-rings img').src = asset('icons/card/header-rings-red.svg');
       const icon = (sel, f) => { const img = card.querySelector(sel + ' img'); img.src = asset('icons/card/' + f); img.width = 20; img.height = 20; };
       icon('#hear', 'volume-20.svg'); icon('#save', 'bookmark-20.svg');
@@ -743,7 +1031,7 @@
     send({ type: 'sync-now' }); // catch up with the phone (at most every 15 s); the bookmark follows through storage
     card.querySelector('#save').onclick = async () => {
       if (card.querySelector('#save').getAttribute('aria-pressed') === 'true') return unsaveFromCard(card, k, () => card && cardSpan === sp);
-      const r = await send({ type: 'save', key: k, word: { w: raw.toLowerCase(), m: meaning, s: sentence, p: plain !== sentence ? plain : '', place: host, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) } });
+      const r = await send({ type: 'save', key: k, word: { w: raw.toLowerCase(), m: here || bestDef(), s: sentence, p: plain !== sentence ? plain : '', place: host, date: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) } });
       if (!card || cardSpan !== sp) return;
       showSaved(); savedFx(card.querySelector('#save'), cap(raw), r && r.synced);
       card.querySelector('#note').textContent = r && r.account ? 'Saved to your Linger account. It’s in Words on your phone.' : r && r.synced ? 'Saved. Sent to the Linger app on your phone.' : r && r.paired === false ? 'Saved here. Sign in from the Linger menu to keep it in your account.' : r && r.error ? 'Saved here. Couldn’t reach your phone right now.' : 'Saved.';
@@ -756,7 +1044,7 @@
       if (!meaning && !(dict && dict.meaning)) {
         // Not in the dictionary: Claude may still know it (new words, slang, names of things).
         const a = await (allowP || aiP);
-        if (!(a && a.meaning)) {
+        if (!(a && a.meaning) && !oneWord) {
           if (card && cardSpan === sp) {
             const note = card.querySelector('#ai');
             // Still asking about AI: keep the question on the red card (these are the words Claude helps with most).
@@ -765,9 +1053,11 @@
           showMissing(); return;
         }
       }
-      if (!meaning) meaning = ctx.ai ? meaning : dict.meaning;
-      if (card && cardSpan === sp) card.querySelector('#m').textContent = meaning;
-      if (!ctx.ex && dict && simple(dict.example)) { useExample(dict.example); redraw(); }
+      if (!meaning && dict && dict.meaning) meaning = dict.meaning;
+      if (!meaning) meaning = oneWord;
+      redraw();
+      const fromDict = dict && [...(dict.examples || []), dict.example].find((t) => t && simple(t));
+      if (!ctx.ex && fromDict) { useExample(fromDict); redraw(); }
     }
     // Still no simple sentence: try the dictionary's example for the base word (tenants → tenant). If there's none,
     // "In context" waits for Claude's sentence (or stays hidden); it never repeats the page's sentence.
@@ -775,12 +1065,13 @@
       for (const base of [...new Set([k.replace(/ies$/, 'y'), k.replace(/es$/, ''), k.replace(/s$/, ''), k.replace(/ed$/, ''), k.replace(/ed$/, 'e'), k.replace(/ing$/, ''), k.replace(/ing$/, 'e')])].filter((b) => b !== k && b.length > 3)) {
         const e = api ? await send({ type: 'lookup', word: base }) : await directLookup(base);
         if (ctx.ex) break; // Claude's sentence arrived meanwhile
-        if (e && simple(e.example)) { useExample(e.example); break; }
+        const t = e && [...(e.examples || []), e.example].find((x) => x && simple(x));
+        if (t) { useExample(t); break; }
       }
-      redraw();
     }
+    exDone = true; redraw(); askExample();
     // An easier synonym from the thesaurus, checked against the meaning so it's the right sense of the word.
-    if (synP) { const w = easier(k, await synP, meaning); if (w && !ctx.syns.length) { addSyns([w]); redraw(); } }
+    if (synP) { const w = easier(k, await synP, meaning || here); if (w && !ctx.syns.length) { addSyns([w]); redraw(); } }
   }
   // An easier synonym: a single, clearly more common word from the thesaurus that the dictionary meaning also uses.
   // The thesaurus mixes every sense of a word (turnout → "output", replicate → "double"); the meaning shown on the
@@ -900,7 +1191,8 @@
       const kind = classify(m[0], false);
       if (!kind) continue;
       const meaning = localMeaning(k);
-      hard.push({ raw: m[0], k, kind, meaning: meaning || (PLAIN[k] ? cap(PLAIN[k]) + '.' : ''), easy: meaning ? PLAIN[k] || '' : '', done: !!(meaning || PLAIN[k]) });
+      const real = meaning && !tooShort(meaning) ? meaning : '';
+      hard.push({ raw: m[0], k, kind, meaning: real, easy: PLAIN[k] || '', done: !!real });
     }
     // Ask Claude for the meaning here, with the whole paragraph as context (or the sentence, if it's very long).
     const para = (block ? block.innerText || block.textContent || '' : '').replace(/\s+/g, ' ').trim();
@@ -908,29 +1200,36 @@
     const aiCtx = para.length <= 1500 ? para : fromText || text;
     const aiP = askAI('phrase', text, aiCtx);
     if (dead) return closeCard();
-    const defHtml = (x) => `<p class="wc-def"><b>${esc(x.raw)}</b>: ${x.meaning ? esc(x.meaning) : x.done ? 'Not in the dictionary yet.' : 'Looking up…'}${x.easy ? ` <span class="wc-easy">Easier word: <b>${esc(x.easy)}</b></span>` : ''}</p>`;
-    function ctxHtml() {
-      const words = ai ? ai.hardWords.map((h) => ({ raw: h.word, meaning: h.meaning, easy: h.easier, done: true })) : hard;
-      if (!fromText && !words.length) return '';
-      const at = fromText.indexOf(text);
-      return `<p class="wc-lbl">In context:</p><div class="wc-box">
-          ${fromText ? `<p class="wc-lbl">From the text:</p><p class="wc-s">“${esc(fromText.slice(0, at))}<b>${esc(text)}</b>${esc(fromText.slice(at + text.length))}”</p>` : ''}
-          ${words.length ? `<p class="wc-lbl">Hard words:</p>${words.map(defHtml).join('')}` : ''}</div>`;
-    }
-    const meaningText = changed ? plain : hard.length ? 'No simpler way to say this yet. The hard words are explained below.' : 'These are everyday words. Linger doesn’t have a simpler way to say this yet.';
-    // Top of the body: Claude's meaning + plain version when there is one; otherwise Linger's own plain-words swap.
+    // A hard word: its meaning here, and an easier word in the same purple box as on the page.
+    const defHtml = (x) => `<p class="wc-def"><b>${esc(x.raw)}</b>: ${x.meaning ? esc(concise(x.meaning)) : x.done ? 'Not in the dictionary yet.' : 'Looking up…'}${x.easy ? `<span class="wc-ez" title="Easier word">${esc(x.easy)}</span>` : ''}</p>`;
+    // The phrase card shows only: what it means here (with a picture), other ways to say it, the hard words tucked
+    // into a dropdown, and a reply box. Not the sentence it came from: the reader has just read it.
+    const hardWords = () => (ai && ai.hardWords.length ? ai.hardWords.map((h) => ({ raw: h.word, meaning: h.meaning, easy: h.easier, done: true })) : hard);
+    function ctxHtml() { return hardWords().map(defHtml).join(''); }
+    // While Claude is answering: "Loading…". Without an answer: Linger's own plain words if they changed anything,
+    // otherwise no "What it means here" at all (no notes about what Linger couldn't do).
+    let aiPending = aiOK();
     function mainHtml() {
-      if (ai) {
-        const showPlain = ai.plain && letters(ai.plain) !== letters(text) && letters(ai.plain) !== letters(ai.meaning);
-        return `<p class="wc-lbl">What it means here:</p><p class="wc-meaning" id="m">${esc(ai.meaning)}</p>
-          ${showPlain ? `<p class="wc-lbl">In plain words:</p><p class="wc-local">${esc(ai.plain)}</p>` : ''}`;
-      }
-      return `${changed ? '<p class="wc-lbl">In plain words:</p>' : ''}<p class="wc-meaning" id="m">${esc(meaningText)}</p>`;
+      if (!ai && aiPending) return `<p class="wc-lbl">What it means here:</p><p class="wc-meaning wc-loading" id="m">Loading…</p>`;
+      if (!ai && !changed) return '';
+      const m = ai ? ai.meaning : plain;
+      const e = ai && ai.emoji ? ai.emoji : emojiFor(m);
+      return `<p class="wc-lbl">What it means here:</p><div class="wc-defrow">${emojiHtml(e)}<p class="wc-meaning" id="m">${marked(m)}</p></div>`;
+    }
+    // Other ways to say it: Claude's (a short phrase only; a sentence has none). Older AI servers send no synonyms:
+    // then a short plain rewrite works as one.
+    function synHtml() {
+      if (!ai) return '';
+      let list = ai.synonyms || [];
+      if (!list.length && ai.plain && ai.plain.split(/\s+/).length <= 6 && letters(ai.plain) !== letters(text)) list = [ai.plain];
+      list = list.filter((x) => letters(x) !== letters(text)).slice(0, 3);
+      return list.length ? `<p class="wc-lbl">Synonyms:</p><div class="wc-chips">${list.map((w) => `<span class="wc-chip">${esc(w)}</span>`).join('')}</div>` : '';
     }
     const redraw = () => {
       if (!card || cardRange !== range) return;
-      card.querySelector('#main').innerHTML = mainHtml();
-      const c = card.querySelector('#ctx'); c.innerHTML = ctxHtml(); c.hidden = !c.innerHTML.trim();
+      const mn = card.querySelector('#main'); mn.innerHTML = mainHtml(); mn.hidden = !mn.innerHTML;
+      const sy = card.querySelector('#syn'); sy.innerHTML = synHtml(); sy.hidden = !sy.innerHTML.trim();
+      const c = card.querySelector('#ctx'); c.innerHTML = ctxHtml(); card.querySelector('#ctxd').hidden = !c.innerHTML.trim();
       place(card, range.getBoundingClientRect());
     };
     card = document.createElement('div');
@@ -939,30 +1238,36 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${badge}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Read it out loud" title="Hear it"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word wc-phrase" title="${esc(text)}">${esc(text)}</p></div>
         </div></div>
       <div class="wc-body">
         <div class="wc-ctx" id="main"></div>
-        <div class="wc-ctx" id="ctx"></div>
+        <div class="wc-syn" id="syn" hidden></div>
+        <details class="wc-more" id="ctxd" hidden><summary>Context words to know</summary><div class="wc-more-in" id="ctx"></div></details>
         <div class="wc-ctx" id="tr" hidden></div>
-        <p class="wc-note" id="ai">${aiOK() ? AI_WAIT : ''}</p>
+        <p class="wc-note" id="ai"></p>
+        <div class="wc-reply" id="reply" hidden></div>
         <p class="wc-note" id="note"></p>
       </div>`;
     layer.appendChild(card);
     redraw();
-    if (aiOK()) waitCycle(card.querySelector('#ai'));
+    tourSay('linger-card-opened', { type: 'phrase' });
+    card.querySelector('#ctxd').addEventListener('toggle', (e) => { if (card && cardRange === range) { place(card, range.getBoundingClientRect()); if (e.target.open) e.target.scrollIntoView({ block: 'nearest' }); } });
     addTranslation(() => card && cardRange === range, () => range.getBoundingClientRect(), text, fromText || para.slice(0, 1500), false);
+    replyBox({ isCur: () => card && cardRange === range, topic: text, seed: () => (ai ? ai.meaning : changed ? plain : ''), context: aiCtx, rect: () => range.getBoundingClientRect() });
     card.querySelector('#hear').onclick = () => speakIt(text);
     const useAI = (a) => {
       if (!card || cardRange !== range) return;
-      card.querySelector('#ai').textContent = !a && aiOK() ? 'Linger AI didn’t answer this time. Highlight it again to retry.' : '';
-      if (a && a.meaning) { ai = { meaning: a.meaning, plain: a.plain || '', hardWords: a.hardWords || [] }; redraw(); }
+      card.querySelector('#ai').textContent = ''; // no answer: Linger's own plain words show, without a note about it
+      aiPending = false;
+      if (a && a.meaning) ai = { meaning: a.meaning, plain: a.plain || '', hardWords: a.hardWords || [], synonyms: a.synonyms || [], emoji: a.emoji || '' };
+      redraw();
     };
     if (aiOK()) aiP.then(useAI);
-    else if (aiUndecided()) consentPrompt(card.querySelector('#ai'), () => askAI('phrase', text, aiCtx).then(useAI));
+    else if (aiUndecided()) consentPrompt(card.querySelector('#ai'), () => { card.querySelector('#ai').textContent = ''; aiPending = true; redraw(); askAI('phrase', text, aiCtx).then(useAI); });
     const key = 'phrase-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
     card.dataset.key = key; card.dataset.label = 'this highlight';
     const showSaved = () => bookmark(card, true, 'this highlight');
@@ -981,7 +1286,7 @@
     await Promise.all(hard.map(async (x) => {
       if (!x.done) {
         const d = api ? await send({ type: 'lookup', word: x.k }) : await directLookup(x.k);
-        x.meaning = (d && d.meaning) || ''; x.done = true;
+        x.meaning = (d && d.meaning && !tooShort(d.meaning) ? d.meaning : '') || (PLAIN[x.k] ? asSentence(PLAIN[x.k]) : (d && d.meaning) || ''); x.done = true;
         redraw();
       }
       if (!x.easy && x.meaning && x.kind !== 'slang') {
@@ -1062,13 +1367,25 @@
   const origOf = (sp) => sp.dataset.orig || sp.textContent;
   function unshow(sp) {
     if (sp.dataset.orig) { sp.textContent = sp.dataset.orig; delete sp.dataset.orig; }
-    delete sp.dataset.swapLang;
-    sp.classList.remove('linger-swapped'); sp.removeAttribute('title'); sp.removeAttribute('lang'); sp.removeAttribute('dir');
+    delete sp.dataset.swapLang; delete sp.dataset.ez;
+    sp.classList.remove('linger-swapped', 'linger-eased'); sp.removeAttribute('title'); sp.removeAttribute('lang'); sp.removeAttribute('dir');
   }
   function showWord(sp, rep, lang) {
     const orig = origOf(sp);
     if (rep) rep = rep.split(/\s*[,;/、，]\s*/)[0].trim(); // one word only: "कद, प्रतिष्ठा" → "कद" (it sits inside the sentence)
     if (!rep || rep.toLowerCase() === orig.toLowerCase()) { unshow(sp); return; }
+    // Easier English: the page's own word stays, and the easier word follows it in a small purple box
+    // ("remit [pay]"), so readers learn the real word instead of losing it. (Easier words that replaced the original
+    // were confusing in user testing.)
+    // The box is drawn by CSS (::after), so the page's text, selections and copied text stay exactly as they were.
+    if (lang === 'en') {
+      if (sp.dataset.swapLang === 'en' && sp.dataset.ez === rep) return; // already showing it
+      addFonts(); // the boxes use Linger's font (Figtree)
+      if (sp.textContent !== orig) sp.textContent = orig;
+      sp.dataset.orig = orig; sp.dataset.swapLang = lang; sp.dataset.ez = rep;
+      sp.classList.add('linger-swapped', 'linger-eased'); sp.title = `Easier word: ${rep}`;
+      return;
+    }
     sp.dataset.orig = orig; sp.dataset.swapLang = lang;
     sp.textContent = /^[A-Z]/.test(orig) && lang === 'en' ? cap(rep) : rep;
     sp.classList.add('linger-swapped'); sp.title = orig;
@@ -1110,9 +1427,9 @@
             // Claude can't be reached (AI off, offline, or the server not updated yet). Easier English still works:
             // the thesaurus Linger uses for synonyms suggests a clearly more common word (fast, free, no AI).
             if (lang === 'en') {
-              const got = await thesaurusSwaps(list.slice(i, i + 150), done); // a page's worth, not hundreds of lookups
-              swapNote(got ? 'Linger AI isn’t reachable, so easier words come from a thesaurus and may not always fit.' : 'Linger couldn’t get easier words right now. Only words from its own list switched.');
-            } else swapNote(!aiOK() ? 'Turn on AI explanations in the Linger menu to switch more words.' : 'Linger couldn’t translate the hard words right now. Check your internet connection.');
+              // (Quietly: readers don't need to know where the easier words came from.)
+              await thesaurusSwaps(list.slice(i, i + 150), done); // a page's worth, not hundreds of lookups
+            } else if (!aiOK()) swapNote('Turn on AI explanations in the Linger menu to switch more words.');
             break;
           }
           chunk.forEach((x, j) => done(x, r.swaps[j]));
@@ -1147,8 +1464,7 @@
     toastEl.querySelector('span').textContent = text;
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.remove(), 2500);
   }
-  const SWAP_UI = ['Hard words: easier English', 'Hard words: original', 'Turn on AI explanations in the Linger menu to switch more words.', 'Linger AI isn’t reachable, so easier words come from a thesaurus and may not always fit.',
-    'Linger couldn’t get easier words right now. Only words from its own list switched.', 'Linger couldn’t translate the hard words right now. Check your internet connection.'];
+  const SWAP_UI = ['Hard words: easier English', 'Hard words: original', 'Turn on AI explanations in the Linger menu to switch more words.'];
   let noted = '';
   function swapNote(msg) { if (noted === msg) return; noted = msg; const L = myLang(); (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(msg))); }
   const swapLabel = () => (S.swap === 'easy' ? 'Hard words: easier English' : S.swap === 'mine' && swapLang() ? `Hard words: ${LANG(S.transLang).own}` : 'Hard words: original');
@@ -1158,10 +1474,10 @@
     e.preventDefault();
     const order = ['', 'easy', ...(S.transLang && S.transLang !== 'en' ? ['mine'] : [])];
     S.swap = order[(order.indexOf(S.swap) + 1) % order.length];
-    try { if (api && alive()) chrome.storage.local.set({ swap: S.swap }); } catch {}
+    try { if (api && alive() && !TOUR) chrome.storage.local.set({ swap: S.swap }); } catch {}
     apply(); noted = '';
     const L = myLang();
-    (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(swapLabel()) + ' · Alt+Shift+L')); // in the reader's language
+    (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(swapLabel()) + ' · Alt/Option+Shift+L')); // in the reader's language
   }, true);
 
   // ---------- highlighted text in another language ----------
@@ -1204,7 +1520,7 @@
         <div class="wc-rings"><img src="${asset('icons/card/header-rings.svg')}" width="252.51" height="252.51" alt=""></div>
         <div class="wc-head">
           <div class="wc-row"><span class="wc-badge">${from === 'und' ? 'Translation' : esc(LANG(from).name)}</span>
-            <div class="wc-icons"><span class="wc-saved" id="saved" hidden>Saved</span>
+            <div class="wc-icons"><span class="wc-hlang" id="hlang"></span><span class="wc-saved" id="saved" hidden>Saved</span>
               <button class="wc-icon" id="hear" aria-label="Hear it in English" title="Hear it in English"><img src="${asset('icons/card/volume.svg')}" width="24" height="24" alt=""></button>
               <button class="wc-icon" id="save" aria-label="Save to Linger" aria-pressed="false" title="Save to Linger"><img src="${asset('icons/card/bookmark.svg')}" width="24" height="24" alt=""></button></div></div>
           <div class="wc-words"><p class="wc-word wc-phrase" lang="${esc(from)}" dir="${dir}" title="${esc(text)}">${esc(text)}</p></div>
@@ -1537,13 +1853,14 @@
     scheduleSwap();
     showFab();
   }
+  const TOUR_S = { off: false, paused: [], highlight: true, swap: '', density: 'normal', bigger: false };
   if (api) {
-    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' }, (v) => { Object.assign(S, v); apply(); });
+    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal', myLangs: [] }, (v) => { Object.assign(S, v, TOUR ? TOUR_S : {}); apply(); });
     chrome.storage.onChanged.addListener((ch) => {
       if (dead) return;
       if (ch.saved && card && card.dataset.key) bookmark(card, (ch.saved.newValue || []).some((x) => x.key === card.dataset.key), card.dataset.label || 'this');
       const was = active();
-      Object.keys(ch).forEach((key) => { if (key in S) S[key] = ch[key].newValue; });
+      Object.keys(ch).forEach((key) => { if (key in S && !(TOUR && key in TOUR_S)) S[key] = ch[key].newValue; });
       // A new density: take the underlines off and find the hard words again with the new line.
       if (ch.density && was && active()) { closeCard(); unwrapAll(); apply(); }
       else if (active() !== was || ch.bigger || ch.highlight) apply();

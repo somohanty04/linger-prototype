@@ -13,11 +13,13 @@ Tabs that were already open get Linger automatically.
 ## Features
 
 - **Underlines hard words** (off until you turn it on): words outside the ~10,000 most common, Linger's legal/lease/billing words, and city slang. Names, acronyms, links, buttons and text boxes are skipped. **How many** picks Fewer, Normal or More.
-- **Word cards**: click an underlined word (or double-click any word) for its meaning, an example sentence, an easier synonym, a local note for slang, read-aloud and save.
-- **✦ Explain**: highlight any word, phrase or sentence for a card in plain words, with each hard word explained.
-- **Hard words show as** (or **Alt+Shift+L**): the original, easier English, or your language, swapped into the text with a green underline.
+- **Word cards**: click an underlined word (or double-click any word) for a short **Definition** with a picture (emoji), synonyms, a **See it in a sentence** dropdown that is always there (a new simple example from Linger’s own list, the dictionary or Claude, Loading… while it looks; the same with an easier word, a local note for slang), a reply box for follow-up questions, read-aloud and save. Cards open a little below the text (never on top of it), are at most 560px tall and scroll inside. The language menu is a small dropdown in the card’s blue header.
+- **✦ Explain**: highlight a phrase or sentence for **What it means here** with a picture, synonyms (for short phrases), a **Context words to know** dropdown, and the same reply box.
+- **Quick tour** (▶ in the menu header): a 1-minute, hands-on tour on a practice letter (`tour.html`). Bubbles point at each feature (click a word, move the card, highlight a phrase, easier words) and move on only once you've done it. Saving is pretend there, and settings changes stay on that page.
+- **Hard words show as** (or **Alt/Option+Shift+L**): the original; easier English, shown as the original word followed by the easier word in a small purple box (drawn with CSS, so the page's text and selections don't change); or your language, swapped into the text with a green underline.
 - **AI explanations (Claude)**: off until you allow them. Cards then give the meaning *in that sentence*. Only the selected text and its paragraph are sent (plus page text for Ask Linger, page translation and swaps). Every request is checked in `background.js` (`aiAllowed`).
 - **Ask Linger**: a round button with the Linger logo in the bottom-right corner opens a chat about the page: what it's about, what to do and by when, help deciding.
+- **Level & languages** (menu → Settings): your English level (Beginner, Intermediate, Advanced) sets how many words get underlined, and your native languages (up to 3) come first in every language dropdown. It's the same setup as the phone app's onboarding: signed in, it syncs both ways through the account (`users/{uid}.prefs`), and creating an account in the extension asks both questions.
 - **Translation**: pick **My language** (40+ languages). Cards add a translated box, and **Translate this page** swaps the page text, with **Show original** to undo. Uses Chrome's on-device translator (Chrome 138+), falling back to Claude when AI is on.
 - **Explain this page**: what the page wants from you, with key dates and amounts.
 - **Save**: the bookmark keeps the word in the menu's Saved list and syncs it to the phone.

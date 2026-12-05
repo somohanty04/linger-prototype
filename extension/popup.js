@@ -48,7 +48,8 @@ async function isPdf(tab, url, status) {
 // through the background worker) and kept in chrome.storage, shared with the page script.
 const UI = {};
 const L = (t) => UI[t] || t;
-const EXTRA = ['Remove', 'Not available here', 'Reload this page to start Linger here.', 'Reload this page to use the new version of Linger.', 'The code has 12 letters and numbers.', 'Checking…',
+const EXTRA = ['Your languages', 'All languages', 'Set up', 'No language matches.', 'Saved to your Linger account, so the phone app uses it too.', 'Sign in under Sync with phone to use these on the Linger app too.',
+  ...(self.LINGER_LEVELS || []).flatMap((l) => [l.name, l.hint]), 'Remove', 'Not available here', 'Reload this page to start Linger here.', 'Reload this page to use the new version of Linger.', 'The code has 12 letters and numbers.', 'Checking…',
   'Couldn’t reach Linger. Check your internet connection.', 'Show the original page', 'Translate this page', 'Starting…', 'Couldn’t translate this page. Reload it and try again.',
   'Click on an underlined word, then the bookmark icon.', 'In my language (pick one below)', 'On', 'Off', 'Reload this page to use Ask Linger.', 'Ask Linger needs AI explanations turned on.', 'Linger is off for this site, so the Linger button is hidden.', 'Linger is off on every website. Turn on the Linger switch to use it.', 'The Linger button should be at the bottom right of this page. If it isn’t, reload the page.',
   ...Object.values(PAIR_MSG), 'Sending…', 'Thanks. The Linger team will look at this site.', 'Couldn’t send it. You’re offline: connect to the internet and try again.', 'Couldn’t send it right now. Try again in a minute.'];
@@ -178,7 +179,8 @@ async function localize(lang) {
   $('askOpen').onclick = () => { if (aiOK()) openChat(); else { askAfter = true; aiAsk(true); } };
 
   // Saved words and Sync with phone open as their own screen inside the menu; Back returns to the main one.
-  const views = ['home', 'savedView', 'syncView'];
+  const views = ['home', 'savedView', 'syncView', 'setupView'];
+  const opener = { savedView: 'savedOpen', syncView: 'syncOpen', setupView: 'setupOpen' };
   const show = (id, from) => {
     views.forEach((v) => { $(v).hidden = v !== id; });
     const focus = id === 'home' ? from && $(from) : $(id).querySelector('[data-back]');
@@ -186,8 +188,8 @@ async function localize(lang) {
   };
   $('savedOpen').onclick = () => show('savedView');
   $('syncOpen').onclick = () => show('syncView');
-  document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => show('home', b.closest('#savedView') ? 'savedOpen' : 'syncOpen'); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('home').hidden) { e.preventDefault(); show('home', $('savedView').hidden ? 'syncOpen' : 'savedOpen'); } });
+  document.querySelectorAll('[data-back]').forEach((b) => { b.onclick = () => show('home', opener[b.closest('.view').id]); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('home').hidden) { e.preventDefault(); show('home', opener[views.find((v) => !$(v).hidden)]); } });
   // Green dot on Sync with phone while words are saving to an account or a phone.
   const sync = { acct: false, code: !!st.pairCode };
   const syncDot = () => { $('syncDot').hidden = !(sync.acct || sync.code); };
@@ -237,6 +239,9 @@ async function localize(lang) {
     $('acctPw').value = '';
     showAcct(r.email);
     acctMsg(r.uploaded ? `Done. ${r.uploaded} saved ${r.uploaded === 1 ? 'word is' : 'words are'} now in your account.` : '');
+    // A new account (or one never set up on the phone): ask the two setup questions now, like the phone app does.
+    const now = await chrome.storage.local.get({ level: '', myLangs: [] });
+    if (!now.level || type === 'acct-signup') openSetup(!now.level || !now.myLangs.length);
   };
   $('acctForm').onsubmit = (e) => { e.preventDefault(); acctGo('acct-signin'); };
   $('acctUp').onclick = () => { if ($('acctForm').reportValidity()) acctGo('acct-signup'); };
@@ -248,10 +253,74 @@ async function localize(lang) {
   };
   $('acctOut').onclick = async () => { await chrome.runtime.sendMessage({ type: 'acct-signout' }); showAcct(''); acctMsg('Signed out. Words you saved stay in your account.'); };
 
+  // Level & languages: the same two setup questions as the phone app (shared through the account by background.js).
+  // The English level sets how many words get underlined (density); native languages (up to 3) come first in every
+  // language menu, and the first one becomes "My language" when none is picked yet.
+  const pre = await chrome.storage.local.get({ level: '', myLangs: [] });
+  const okList = (a) => (Array.isArray(a) ? a : []).filter((c) => c !== 'en' && self.lingerLang(c)).slice(0, 3);
+  const setup = { level: pre.level, langs: okList(pre.myLangs) };
+  const own = (c) => (self.lingerLang(c) || { own: c }).own;
+  const langOpt = (l) => `<option value="${l.code}">${esc(l.own === l.name ? l.name : `${l.own} · ${l.name}`)}</option>`;
+  const drawTrans = (value) => {
+    const all = self.LINGER_LANGS, mine = setup.langs.map((c) => self.lingerLang(c));
+    $('transLang').innerHTML = `<option value="">${esc(L('Off'))}</option>` + (mine.length
+      ? `<optgroup label="${esc(L('Your languages'))}">${mine.map(langOpt).join('')}</optgroup><optgroup label="${esc(L('All languages'))}">${all.filter((l) => !setup.langs.includes(l.code)).map(langOpt).join('')}</optgroup>`
+      : all.map(langOpt).join(''));
+    $('transLang').value = value;
+  };
+  const setupLabel = () => {
+    const lv = self.LINGER_LEVELS.find((l) => l.id === setup.level), parts = [lv && L(lv.name), setup.langs.map(own).join(', ')].filter(Boolean);
+    $('setupLabel').textContent = parts.length ? parts.join(' · ') : L('Set up');
+    $('setupLabel').classList.toggle('unset', !parts.length);
+  };
+  const drawLevels = () => {
+    $('levelList').innerHTML = self.LINGER_LEVELS.map((l) => `<label class="opt"><input type="radio" name="level" value="${l.id}"${setup.level === l.id ? ' checked' : ''}><span><b>${esc(L(l.name))}</b><small>${esc(L(l.hint))}</small></span></label>`).join('');
+  };
+  const drawLangs = () => {
+    const q = $('langFind').value.trim().toLowerCase(), full = setup.langs.length >= 3;
+    $('langChips').innerHTML = setup.langs.map((c) => `<span class="lchip" lang="${c}" dir="auto">${esc(own(c))}<button type="button" data-rm="${c}" aria-label="${esc(L('Remove') + ' ' + self.lingerLang(c).name)}">✕</button></span>`).join('');
+    $('langList').innerHTML = self.LINGER_LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)))
+      .map((l) => { const on = setup.langs.includes(l.code); return `<label class="opt"><input type="checkbox" value="${l.code}"${on ? ' checked' : ''}${full && !on ? ' disabled' : ''}><span><b lang="${l.code}" dir="auto">${esc(l.own)}</b>${l.own !== l.name ? `<small>${esc(l.name)}</small>` : ''}</span></label>`; }).join('')
+      || `<p class="hint">${esc(L('No language matches.'))}</p>`;
+  };
+  const saveSetup = async () => {
+    const { transLang: cur } = await chrome.storage.local.get({ transLang: '' });
+    const first = !cur && setup.langs[0] ? { transLang: setup.langs[0] } : {};
+    await chrome.storage.local.set({ level: setup.level, myLangs: setup.langs, prefsAt: Date.now(), ...(setup.level ? { density: self.lingerLevelDensity(setup.level) } : {}), ...first });
+    setupLabel(); drawTrans(first.transLang || $('transLang').value);
+    chrome.runtime.sendMessage({ type: 'sync-now', force: true }).catch(() => {});
+  };
+  function openSetup(welcome) {
+    $('setupWelcome').hidden = !welcome;
+    $('setupSync').textContent = L(sync.acct ? 'Saved to your Linger account, so the phone app uses it too.' : 'Sign in under Sync with phone to use these on the Linger app too.');
+    drawLevels(); drawLangs(); show('setupView');
+  }
+  $('setupOpen').onclick = () => openSetup(false);
+  $('levelList').onchange = (e) => { setup.level = e.target.value; saveSetup(); };
+  $('langFind').oninput = drawLangs;
+  $('langList').onchange = (e) => {
+    const c = e.target.value;
+    setup.langs = e.target.checked ? [...setup.langs, c].slice(0, 3) : setup.langs.filter((x) => x !== c);
+    drawLangs(); saveSetup();
+    const again = $('langList').querySelector(`input[value="${c}"]`); if (again) again.focus();
+  };
+  $('langChips').onclick = (e) => {
+    const b = e.target.closest('[data-rm]'); if (!b) return;
+    setup.langs = setup.langs.filter((x) => x !== b.dataset.rm); drawLangs(); saveSetup(); $('langFind').focus();
+  };
+  // The account's setup arrives (signing in, or a change made on the phone): show it here.
+  chrome.storage.onChanged.addListener((ch, area) => {
+    if (area !== 'local' || !(ch.level || ch.myLangs)) return;
+    if (ch.level) setup.level = ch.level.newValue || '';
+    if (ch.myLangs) setup.langs = okList(ch.myLangs.newValue);
+    setupLabel(); drawTrans($('transLang').value || (ch.transLang && ch.transLang.newValue) || '');
+    if (!$('setupView').hidden) { drawLevels(); drawLangs(); }
+  });
+  setupLabel();
+
   // Translation: "My language" for the cards, and the whole page on request.
   const { transLang } = await chrome.storage.local.get({ transLang: '' });
-  $('transLang').insertAdjacentHTML('beforeend', self.LINGER_LANGS.map((l) => `<option value="${l.code}">${esc(l.own === l.name ? l.name : `${l.own} · ${l.name}`)}</option>`).join(''));
-  $('transLang').value = transLang;
+  drawTrans(transLang);
   // Hard words show as: original, easier English, or My language (needs a language picked below).
   const { swap } = await chrome.storage.local.get({ swap: '' });
   const mineLang = self.lingerLang(transLang);
@@ -307,3 +376,6 @@ async function localize(lang) {
   askWhy();
   localize(transLang).then(() => { askWhy(); pageBtn(); chrome.storage.local.get({ saved: [] }).then((v) => drawSaved(v.saved)); });
 })();
+
+// Quick tour: a hands-on practice page in a new tab (tour.html), where bubbles point at each feature.
+$('tourOpen').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('tour.html') }); window.close(); };
