@@ -874,6 +874,23 @@
     const own = [d && d.sentence, sl && sl.sentence, ...base.map((b) => EX[b])].find((t) => t && simple(t));
     if (own) useExample(own);
     let exDone = !!own; // "See it in a sentence" shows Loading… until the dictionary (and Claude) have had their turn
+    // Still no example once Claude and the dictionary have answered: ask Claude for just one sentence (the same way the
+    // reply box asks), so the dropdown has an example whenever AI is allowed. exAsk: '' (not yet), 'asking', 'done'.
+    let exAsk = '';
+    const cleanEx = (t) => String(t || '').replace(/\*\*/g, '').trim().split(/\n+/)[0].replace(/^(example( sentence)?:\s*)/i, '').replace(/^["“‘']+|["”’']+$/g, '').trim();
+    async function askExample() {
+      if (exAsk || ctx.loc || !aiOK() || !aiDone || !exDone || !card || cardSpan !== sp) return;
+      exAsk = 'asking'; redraw();
+      let r = null;
+      try {
+        r = await askFollowUp({ mode: 'ask', focus: raw, page: sentence, title: document.title, site: host, history: [],
+          question: `Write one new, simple example sentence (6 to 12 common words) that uses the word “${raw}” with the same meaning it has here, about an everyday situation. Don’t reuse the page’s sentence. Reply with only the sentence.` });
+      } catch {}
+      exAsk = 'done';
+      const t = cleanEx(r && r.answer), n = t.split(/\s+/).length;
+      if (!ctx.loc && t && locate(t) && n >= 4 && n <= 20 && !samePage(t)) useExample(t);
+      redraw();
+    }
     if (PLAIN[k] && PLAIN[k].split(/\s+/).length <= 2) addSyns([PLAIN[k]]);
     const hl = (t, loc) => `${esc(t.slice(0, loc.at))}<b>${esc(t.slice(loc.at, loc.at + loc.len))}</b>${esc(t.slice(loc.at + loc.len))}`;
     // The example with the easiest synonym: Claude's version if it wrote one, else the synonym put in the word's place.
@@ -911,7 +928,7 @@
       const inHere = here && concise(here) !== bestDef() ? `<p class="wc-lbl">In this sentence:</p><p class="wc-local">${esc(here)}</p>` : '';
       if (!ctx.loc && !local && !inHere) {
         // Always there: Loading… while Linger looks, then a way to get one (asking Linger, or turning AI on).
-        if (!exDone || (aiOK() && !aiDone)) return '<p class="wc-local">Loading…</p>';
+        if (!exDone || (aiOK() && (!aiDone || exAsk !== 'done'))) return '<p class="wc-local">Loading…</p>';
         const canAsk = !(S.aiConsent === 'no' || S.aiOn === false);
         return `<p class="wc-local">${canAsk ? 'No example yet. Ask below, like “Give me an example sentence.”' : 'Turn on AI explanations in the Linger menu to see an example sentence.'}</p>`;
       }
@@ -976,13 +993,13 @@
       if (!card || cardSpan !== sp) return;
       aiDone = true;
       card.querySelector('#ai').textContent = ''; // no answer: the dictionary meaning shows, without a note about it
-      if (!a || !a.meaning) { redraw(); return; }
+      if (!a || !a.meaning) { redraw(); askExample(); return; }
       here = a.meaning; ctx.ai = true;
       if (a.emoji) emo = a.emoji;
       if ((a.synonyms || []).length) { ctx.syns = []; addSyns(a.synonyms); }
       // Claude's own simple sentence (needs the updated AI server; older servers don't send one).
       if (a.example && locate(a.example) && !samePage(a.example)) useExample(a.example, a.exampleEasy);
-      redraw();
+      redraw(); askExample();
     };
     if (aiOK()) aiP.then(useAI);
     // Allowed from this card: ask Claude now. If the card already turned red (not in the dictionary), open it again,
@@ -1052,7 +1069,7 @@
         if (t) { useExample(t); break; }
       }
     }
-    exDone = true; redraw();
+    exDone = true; redraw(); askExample();
     // An easier synonym from the thesaurus, checked against the meaning so it's the right sense of the word.
     if (synP) { const w = easier(k, await synP, meaning || here); if (w && !ctx.syns.length) { addSyns([w]); redraw(); } }
   }
