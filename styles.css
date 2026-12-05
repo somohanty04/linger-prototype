@@ -1453,6 +1453,8 @@ html[data-theme="dark"] .setup-go { color: #C3C9FF; }
 .lh-blocked p { margin: 0; font-size: calc(14px * var(--ts, 1)); line-height: 1.45; }
 .lh-blocked .small { color: var(--muted); }
 .lh-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+/* .small-btn sits at the left by default (align-self: flex-start); in the centred camera-off card it belongs in the middle with the other buttons. */
+.lh-blocked > .small-btn { align-self: center; }
 .lh-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .lh-cancel-page { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); }
 /* Last scan / didn't finish */
