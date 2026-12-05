@@ -1498,7 +1498,7 @@ html[data-theme="dark"] .setup-go { color: #C3C9FF; }
 .shell-block strong { font-size: calc(24px * var(--ts, 1)); }
 /* Sync status on Words */
 .sync-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: calc(13px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
-.sync-line .dot { width: 8px; height: 8px; border-radius: 50%; background: #868B99; }
+.sync-line .dot { position: static; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #868B99; }
 .sync-line.ok .dot { background: var(--indigo-600); } .sync-line.ok { color: var(--indigo-900); }
 .sync-line.wait .dot { background: var(--indigo-300); }
 .sync-line.bad .dot { background: #A81F64; } .sync-line.bad { color: #A81F64; }
