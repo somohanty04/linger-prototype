@@ -965,6 +965,146 @@
       ${waiting ? '<div class="small">Translating…</div>' : ''}`;
     return `<div class="tr-box"><div class="label">In ${esc(L.own)}</div>${body}</div>`;
   }
+  // ---------- the whole app in the reader's language ----------
+  // Once they pick a language, every heading, button, popup, message and label is shown in it. What Linger teaches stays
+  // in English: the word, how to say it, its meanings and easier words, example sentences, the text they scanned and the
+  // words in games (the word card's language buttons still show meanings in their language).
+  // Translations come from the phone's own translator when it has one, otherwise from Linger's server. Only the app's
+  // own wording is sent, never a scan, a question, an email address or their name. Each string is translated once and
+  // kept on the phone, so screens after the first show up in their language straight away.
+  const UI_KEEP = [
+    '.tok', '.lh-text', '.lh-shot', '.lh-rw', '.lh-rm:not(.wait)', // the scan and its hard words
+    '.sheet-word', '.wc-say', '.ctx', '.syns', '.wc-ex', '.ph-text', '.ph-word strong', '.ph-word i', // word and phrase cards
+    '.wlist .word', '.wlist .mean', '.wlist .quote', // saved words
+    '.loc-slang .word', '.loc-slang .loc-say', '.loc-slang .mean', '.loc-slang .quote', '.loc-slang .loc-meta', '.mx-en', // Local
+    '.sum-points', '.date', '.ask-q', '.prof-name', '.test-s', '.test-opt', '.yn-word', // summary, chat, profile, English check
+    '.fc-word', '.fc-q', '.fc-ans', '.explain', '.mt-tile', '.bubble', '.bb-meaning', '.bb-was', '.us-tile', '.us-slot', '.us-sent',
+    '.us-mean', '.us-clue', '.say-word', '.say-ph', '.say-mean', '.say-heard', '.story', '.wchip', '.bank', '.blank-ans', '.cq-q',
+    '.cq-opt', '.pk-chip', 'code', '.url' // games and practice
+  ].join(', ');
+  const UI_ATTRS = ['aria-label', 'placeholder', 'title', 'alt'];
+  const UI_INLINE = new Set(['B', 'I', 'STRONG', 'EM']);
+  const UI_SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'VIDEO', 'NOSCRIPT']);
+  const uiDicts = {};
+  function uiDict(l) {
+    if (!uiDicts[l]) { try { uiDicts[l] = JSON.parse(localStorage.getItem('linger.ui.' + l) || '{}') || {}; } catch { uiDicts[l] = {}; } }
+    return uiDicts[l];
+  }
+  let uiSaveT = 0;
+  function uiSave(l) {
+    clearTimeout(uiSaveT);
+    uiSaveT = setTimeout(() => {
+      const d = uiDict(l), keys = Object.keys(d);
+      if (keys.length > 4000) keys.slice(0, keys.length - 4000).forEach((k) => delete d[k]); // oldest first
+      try { localStorage.setItem('linger.ui.' + l, JSON.stringify(d)); } catch {}
+    }, 400);
+  }
+  const uiNorm = (s) => String(s || '').replace(/\s+/g, ' ').trim();
+  // Never sent: anything with an email address or their name in it (it just stays in English).
+  const uiPrivate = (s) => /[^\s@]+@[^\s@]+\.[^\s@]+/.test(s) || (S.name && S.name.length > 1 && s.includes(S.name));
+  const uiWorth = (s) => /\p{L}{2}/u.test(s) && s.length <= 600 && !/^(https?:|www\.)/.test(s) && !uiPrivate(s);
+  // A string in the reader's language if it's ready (and asks for it if not); the English until then.
+  function uiT(s, l = S.lang) {
+    const k = uiNorm(s);
+    if (!l || !k || !uiWorth(k)) return s;
+    const d = uiDict(l);
+    if (d[k] != null) return d[k];
+    uiWant(k, l); return s;
+  }
+  // Dates on screen use the phone's own wording for their language (no translating needed).
+  const dateLoc = () => { if (!S.lang) return 'en-US'; try { return Intl.DateTimeFormat.supportedLocalesOf([S.lang]).length ? S.lang : 'en-US'; } catch { return 'en-US'; } };
+  const dayLetters = () => [...Array(7)].map((_, i) => new Date(2024, 0, 7 + i).toLocaleDateString(dateLoc(), { weekday: 'narrow' })); // 7 Jan 2024 was a Sunday
+  const uiQ = new Map(); // language → strings waiting to be translated
+  const uiTried = new Map(); // `${language}|${string}` → when it last failed (tried again after a minute)
+  let uiTimer = 0, uiBusy = false;
+  function uiWant(k, l) {
+    const t = uiTried.get(l + '|' + k); if (t && Date.now() - t < 60000) return;
+    if (!uiQ.has(l)) uiQ.set(l, new Set());
+    uiQ.get(l).add(k);
+    if (!uiTimer && !uiBusy) uiTimer = setTimeout(uiFlush, 30);
+  }
+  async function uiFetch(texts, l) {
+    const dev = await deviceTranslator(l);
+    if (dev) { try { return await Promise.all(texts.map((t) => within(dev.translate(t), 4000))); } catch { onDevice.set(l, null); } }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Linger-Id': lingerId },
+          body: JSON.stringify({ mode: 'translate-many', texts, lang: l, langName: (langOf(l) || {}).name || l, from: 'en' }) });
+        const j = r.ok ? await r.json() : null;
+        if (j && Array.isArray(j.translations)) {
+          if (j.translations.length === texts.length) return j.translations;
+          if (texts.length === 1) return null;
+          // The answer didn't line up with the strings: ask again in two halves.
+          const h = Math.ceil(texts.length / 2), a = await uiFetch(texts.slice(0, h), l), b = await uiFetch(texts.slice(h), l);
+          return [...(a || Array(h).fill('')), ...(b || Array(texts.length - h).fill(''))];
+        }
+        if (r.status !== 429 && r.status < 500) return null;
+      } catch {}
+      await new Promise((res) => setTimeout(res, 1500));
+    }
+    return null;
+  }
+  async function uiFlush() {
+    uiTimer = 0; if (uiBusy) return; uiBusy = true;
+    try {
+      for (const [l, set] of uiQ) {
+        while (set.size) {
+          const batch = []; let n = 0;
+          for (const k of set) { if (batch.length && (batch.length >= 40 || n + k.length > 4800)) break; batch.push(k); n += k.length; }
+          batch.forEach((k) => set.delete(k));
+          const out = await uiFetch(batch, l), d = uiDict(l);
+          let got = false;
+          batch.forEach((k, i) => { const v = out && typeof out[i] === 'string' ? out[i].trim() : ''; if (v) { d[k] = v; got = true; } else uiTried.set(l + '|' + k, Date.now()); });
+          if (got) { uiSave(l); if (l === S.lang) uiRefresh(); }
+        }
+        uiQ.delete(l);
+      }
+    } finally {
+      uiBusy = false;
+      if ([...uiQ.values()].some((s) => s.size)) uiTimer = setTimeout(uiFlush, 30);
+    }
+  }
+  // What each node said in English, so a language change (or turning it off) can put the right words back.
+  const uiOrig = new WeakMap();
+  const uiKept = (el) => { const x = el.closest('[lang], [translate="no"]'); return (x && x !== document.documentElement) || !!el.closest(UI_KEEP); };
+  // A short run of text with only bold or italic inside ("Tap <b>Save</b> to keep it") is translated as one sentence.
+  const uiUnit = (el) => el.children.length > 0 && [...el.children].every((c) => UI_INLINE.has(c.tagName) && !c.attributes.length && !c.children.length)
+    && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
+  function uiApply(root, l = S.lang) {
+    if (!root || root.nodeType !== 1) return;
+    const els = [root, ...root.querySelectorAll('*')], units = new Set();
+    for (const el of els) {
+      const x = el.closest('[lang], [translate="no"]'), own = x && x !== document.documentElement; // already in a language
+      for (const a of UI_ATTRS) {
+        if (!el.hasAttribute(a)) continue;
+        const o = uiOrig.get(el) || {}, cur = el.getAttribute(a), prev = o['@' + a];
+        const src = prev && prev.out === cur ? prev.src : cur;
+        const t = l && !own ? uiT(src, l) : src;
+        if (t !== cur) el.setAttribute(a, t);
+        o['@' + a] = { src, out: t }; uiOrig.set(el, o);
+      }
+      if (own || UI_SKIP.has(el.tagName) || !uiUnit(el) || uiKept(el)) continue;
+      units.add(el);
+      const o = uiOrig.get(el) || {}, unit = o.unit, txt = el.textContent;
+      const src = unit && unit.out === txt ? unit.src : uiNorm(txt), html = unit && unit.out === txt ? unit.html : el.innerHTML;
+      const t = l ? uiT(src, l) : src;
+      if (t === src) { if (unit && unit.out === txt) el.innerHTML = html; continue; }
+      el.textContent = t; o.unit = { src, html, out: t }; uiOrig.set(el, o);
+      uiOrig.set(el.firstChild, { src, out: t, done: true });
+    }
+    const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+      const p = n.parentElement;
+      if (!p || UI_SKIP.has(p.tagName) || p.closest('svg') || units.has(p) || units.has(p.parentElement) || uiKept(p)) continue;
+      const o = uiOrig.get(n);
+      if (o && o.done && o.out === n.data) continue; // part of a sentence translated above
+      const src = o && o.out === n.data ? o.src : n.data;
+      const lead = src.match(/^\s*/)[0], trail = src.match(/\s*$/)[0], core = src.trim();
+      const t = l ? uiT(core, l) : core, out = core && t !== core ? lead + t + trail : src;
+      if (out !== n.data) n.data = out;
+      uiOrig.set(n, { src, out });
+    }
+  }
   function langSheet() {
     const q = S.langQuery.trim().toLowerCase();
     const list = LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)))
@@ -1496,6 +1636,7 @@
       <ul class="card pv-list">
         ${pt(ICO.camera, '<strong>Photos stay on your phone.</strong> Linger reads the text on your device. The picture isn’t uploaded or kept.')}
         ${pt(ICO.spark, '<strong>Only what you ask about is sent.</strong> A word or phrase and its sentence go to Linger AI to explain it. With Ask Linger, your question and the text you’re asking about. It isn’t stored. You can turn AI explanations off in Settings → Reading.')}
+        ${pt(ICO.globe, '<strong>The app in your language.</strong> When you pick a language, the app’s own buttons, headings and messages are translated once by Linger’s server (or your phone’s translator) and kept on this phone. Your scans, questions, name and email are never sent for this.')}
         ${pt(ICO.mic, '<strong>The microphone is only on in Say it,</strong> and only while you’re saying a word.')}
         ${pt(ICO.ban, '<strong>No ads, no tracking.</strong> Linger doesn’t sell or share your data.')}
       </ul>
@@ -1585,12 +1726,12 @@
   function weekStrip(counts) {
     const today = startOfDay(new Date()), sel = S.calDay || dayKey(today);
     const first = new Date(today); first.setDate(today.getDate() - today.getDay() + (S.calWeek || 0) * 7);
-    const letters = ['S', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
+    const letters = S.lang ? dayLetters() : ['S', 'M', 'Tu', 'W', 'Th', 'F', 'Sa'];
     const days = letters.map((l, i) => {
       const d = new Date(first); d.setDate(first.getDate() + i);
       const key = dayKey(d), n = counts[key] || 0, future = d > today;
-      const label = `${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} ${n === 1 ? 'word' : 'words'} saved` : ''}`;
-      return `<button type="button" class="d${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${future ? ' future' : ''}" data-action="cal-day" data-v="${key}" aria-label="${esc(label)}" aria-pressed="${key === sel}" ${future ? 'disabled' : ''}><span class="dl">${l}</span><span class="dn">${d.getDate()}</span>${n ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
+      const label = `${d.toLocaleDateString(dateLoc(), { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} ${n === 1 ? 'word' : 'words'} saved` : ''}`;
+      return `<button type="button" class="d${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${future ? ' future' : ''}" data-action="cal-day" data-v="${key}" aria-label="${esc(label)}" aria-pressed="${key === sel}" ${future ? 'disabled' : ''}><span class="dl"${S.lang ? ` lang="${esc(S.lang)}"` : ''}>${l}</span><span class="dn">${d.getDate()}</span>${n ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
     }).join('');
     const arrow = (dir, lbl) => `<button type="button" class="wk-arrow" data-action="cal-week" data-v="${dir}" aria-label="${lbl}" ${dir > 0 && (S.calWeek || 0) >= 0 ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"${dir < 0 ? ' style="transform: scaleX(-1)"' : ''}><path d="M8 5v14l11-7z" fill="#FFFFFF"/></svg></button>`;
     return `<div class="week cal-week${FX.wk ? ' wk-' + FX.wk : ''}" id="calWeek">${arrow(-1, 'Previous week')}<div class="wk-days">${days}</div>${arrow(1, 'Next week')}</div>`;
@@ -1600,13 +1741,13 @@
     const first = new Date(m.y, m.m, 1), len = new Date(m.y, m.m + 1, 0).getDate(), sel = S.calDay || dayKey(today);
     const cells = Array(first.getDay()).fill('<span></span>').concat(Array.from({ length: len }, (_, i) => {
       const d = new Date(m.y, m.m, i + 1), key = dayKey(d), n = counts[key] || 0, future = d > today;
-      return `<button type="button" class="mc${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${n ? ' has' : ''}" data-action="cal-pick" data-v="${key}" ${future ? 'disabled' : ''} aria-label="${esc(d.toLocaleDateString('en-US', { month: 'long', day: 'numeric' }))}${n ? `, ${n} saved` : ''}">${i + 1}${n ? `<i>${n}</i>` : ''}</button>`;
+      return `<button type="button" class="mc${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${n ? ' has' : ''}" data-action="cal-pick" data-v="${key}" ${future ? 'disabled' : ''} aria-label="${esc(d.toLocaleDateString(dateLoc(), { month: 'long', day: 'numeric' }))}${n ? `, ${n} saved` : ''}">${i + 1}${n ? `<i>${n}</i>` : ''}</button>`;
     }));
     const thisMonth = m.y === today.getFullYear() && m.m === today.getMonth();
     return `<div class="sheet"><button type="button" class="scrim" aria-label="Close calendar" data-action="cal-close"></button>
       <div class="panel cal-panel" role="dialog" aria-label="Pick a day"><div class="grab"></div>
-        <div class="mc-head"><button type="button" class="mc-nav" data-action="cal-month" data-v="-1" aria-label="Previous month">‹</button><strong>${esc(first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' }))}</strong><button type="button" class="mc-nav" data-action="cal-month" data-v="1" aria-label="Next month" ${thisMonth ? 'disabled' : ''}>›</button></div>
-        <div class="mc-grid">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map((x) => `<span class="mc-dow">${x}</span>`).join('')}${cells.join('')}</div>
+        <div class="mc-head"><button type="button" class="mc-nav" data-action="cal-month" data-v="-1" aria-label="Previous month">‹</button><strong${S.lang ? ` lang="${esc(S.lang)}"` : ''}>${esc(first.toLocaleDateString(dateLoc(), { month: 'long', year: 'numeric' }))}</strong><button type="button" class="mc-nav" data-action="cal-month" data-v="1" aria-label="Next month" ${thisMonth ? 'disabled' : ''}>›</button></div>
+        <div class="mc-grid">${(S.lang ? dayLetters() : ['S', 'M', 'T', 'W', 'T', 'F', 'S']).map((x) => `<span class="mc-dow"${S.lang ? ` lang="${esc(S.lang)}"` : ''}>${esc(x)}</span>`).join('')}${cells.join('')}</div>
         <p class="small mc-note">Numbers show how many words you saved that day.</p>
         <div class="grid2"><button type="button" class="btn" data-action="cal-all">Show all words</button><button type="button" class="btn primary" data-action="cal-today">Today</button></div></div></div>`;
   }
@@ -1663,15 +1804,15 @@
     if (look.length && miss(look[0]) && (look.length > 1 || list.length)) look = look.slice(1);
     const n = S.saved.length, known = S.saved.filter((k) => D[k] && know(k).label === 'Known').length;
     const now = shownDay();
-    const day = now.toLocaleDateString('en-US', { weekday: 'long' });
-    const date = now.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    const day = now.toLocaleDateString(dateLoc(), { weekday: 'long' });
+    const date = now.toLocaleDateString(dateLoc(), { month: 'long', day: 'numeric' });
     const onDay = S.calDay ? counts[S.calDay] || 0 : 0;
     const filters = [['all', 'All words'], ['slang', 'Slang/customs'], ['hard', 'Hard words']];
     // Layout from Figma "final draft" (node 28:3330).
     return `<header class="hero wh">
       <div class="wh-rings" aria-hidden="true"><img src="icons/figma/rings-words.svg" width="351.387" height="351.387" alt=""></div>
       ${logo}${avatarBtn()}
-      <div class="wh-title"><div class="wh-row"><h1>${esc(day)},<br> ${esc(date)}</h1><button type="button" class="cal" data-action="cal-open" aria-label="Open the calendar" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></div>
+      <div class="wh-title"><div class="wh-row"><h1${S.lang ? ` lang="${esc(S.lang)}"` : ''}>${esc(day)},<br> ${esc(date)}</h1><button type="button" class="cal" data-action="cal-open" aria-label="Open the calendar" aria-haspopup="dialog"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button></div>
         <div class="hsub">${S.calDay ? `${onDay ? `${onDay} ${onDay === 1 ? 'word' : 'words'} saved this day` : 'No words saved this day'} · <button type="button" class="hsub-link" data-action="cal-all">Show all</button>` : `${n === 1 ? '1 word saved' : n + ' words saved'}${known ? ` · ${known} known` : ''}`}</div></div>
       ${weekStrip(counts)}
     </header>
@@ -1783,8 +1924,8 @@
     } else {
       note = 'Common mistakes newcomers make with everyday English in the US, and what to say instead.';
       items = MIXUPS.map((m) => `<article class="loc-item mx-item"><div class="item-head"><span class="loc-title"><span class="mx-emo" aria-hidden="true">${MIX_IC[m.tag] || '💡'}</span>${esc(m.title)}</span><span class="badge b-loc">${esc(m.tag)}</span></div>
-          <div class="mx-row mx-no"><span class="mx-ic" aria-hidden="true">✕</span><span><span class="sr-only">Not quite: </span><span class="mx-t">${esc(m.no)}</span></span></div>
-          <div class="mx-row mx-yes"><span class="mx-ic" aria-hidden="true">✓</span><span><span class="sr-only">In the US: </span>${esc(m.yes)}</span></div>
+          <div class="mx-row mx-no"><span class="mx-ic" aria-hidden="true">✕</span><span><span class="sr-only">Not quite: </span><span class="mx-t mx-en">${esc(m.no)}</span></span></div>
+          <div class="mx-row mx-yes"><span class="mx-ic" aria-hidden="true">✓</span><span><span class="sr-only">In the US: </span><span class="mx-en">${esc(m.yes)}</span></span></div>
           <span class="mean">${esc(m.why)}</span></article>`).join('');
     }
     const ess = [['🚨', '911', 'Emergencies: police, fire, ambulance', 'red'], ['☎️', '311', 'City help: trash, noise, potholes', 'blue'], ['🚌', 'Transit', c.transit, 'teal'], ['💵', 'Tipping', '18–20% at sit-down restaurants', 'gold']];
@@ -2399,9 +2540,9 @@
   }
   // Show text in the language picked on the card ('' = English), or the English while the translation loads.
   function inLang(text, L) {
-    if (!L || !text) return esc(text);
-    const t = tr(text, '', false, L);
-    return t && t.status === 'ok' ? `<span ${langAttrs(L)}>${esc(t.t)}</span>` : t && t.status === 'wait' ? `<span class="tr-wait">${esc(text)}</span>` : esc(text);
+    if (!text) return '';
+    const t = L ? tr(text, '', false, L) : null;
+    return t && t.status === 'ok' ? `<span ${langAttrs(L)}>${esc(t.t)}</span>` : `<span class="${t && t.status === 'wait' ? 'tr-wait' : ''}" lang="en">${esc(text)}</span>`;
   }
   function cardLangs() {
     if (!S.langs.length) return `<button type="button" class="card-addlang" data-action="lang-open">Show in my language</button>`;
@@ -2603,7 +2744,7 @@
         <div class="panel" role="dialog" aria-label="${esc(s.title)}"><div class="grab"></div>
           <div class="item-head" style="align-items: flex-start"><div class="sum-title">${esc(s.title)}</div>
             <button type="button" class="speak ${on ? 'on' : ''}" data-action="speak-summary" aria-label="${on ? 'Stop reading' : 'Read summary aloud'}" ${canSpeak ? '' : 'disabled'}>${speaker}</button></div>
-          <ul class="points">${s.points.map(([ic, t], pi) => { const x = tr(t.replace(/<[^>]+>/g, '')); return `<li style="--i:${pi}"><span class="pi" aria-hidden="true"></span><span>${t}${x ? `<span class="tr-line" ${langAttrs()}>${x.status === 'ok' ? esc(x.t) : x.status === 'wait' ? 'Translating…' : ''}</span>` : ''}</span></li>`; }).join('')}</ul>
+          <ul class="points sum-points">${s.points.map(([ic, t], pi) => { const x = tr(t.replace(/<[^>]+>/g, '')); return `<li style="--i:${pi}"><span class="pi" aria-hidden="true"></span><span>${t}${x ? `<span class="tr-line" ${langAttrs()}>${x.status === 'ok' ? esc(x.t) : x.status === 'wait' ? 'Translating…' : ''}</span>` : ''}</span></li>`; }).join('')}</ul>
           ${S.lang ? `<div class="small">Also in ${esc(langLabel())}. <button type="button" class="link-btn" data-action="lang-open">Change</button></div>` : ''}
           ${s.dates.length ? `<div style="display: flex; flex-direction: column; gap: 6px"><div class="label" style="color: var(--muted)">Key dates</div><div class="dates" style="--n:${s.points.length}">${s.dates.map((d, di) => `<span class="date" style="--i:${di}">${/^\s*\$/.test(d) ? '' : calIcon}${esc(d)}</span>`).join('')}</div></div>` : ''}
           ${S.source === 'camera' && isImportant(TEXTS.camera) ? importantCard([]) : ''}
@@ -2637,6 +2778,31 @@
   const scroll = document.getElementById('scroll');
   const over = document.getElementById('overlay');
   const screenEl = document.querySelector('.screen');
+  // Keep the phone screen in the reader's language: whatever is drawn or changed is translated before it shows.
+  let uiLang = '';
+  const uiObs = new MutationObserver((recs) => {
+    uiObs.disconnect();
+    try {
+      if (S.lang !== uiLang) { uiLang = S.lang; uiApply(screenEl); return; }
+      if (!S.lang) return;
+      const roots = new Set();
+      for (const r of recs) {
+        let n = r.type === 'characterData' ? r.target.parentElement : r.target;
+        while (n && UI_INLINE.has(n.tagName) && n.parentElement) n = n.parentElement;
+        if (n && n.isConnected) roots.add(n);
+      }
+      for (const n of roots) if (![...roots].some((m) => m !== n && m.contains(n))) uiApply(n);
+    } finally { uiWatch(); }
+  });
+  function uiWatch() { uiObs.observe(screenEl, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: UI_ATTRS }); }
+  // Right after a redraw, so anything that measures the screen (the sliding tab pills) sees the translated words.
+  function uiNow(root) {
+    if (!S.lang && !uiLang) return;
+    uiObs.disconnect();
+    try { if (S.lang !== uiLang) { uiLang = S.lang; uiApply(screenEl); } else uiApply(root); } finally { uiWatch(); }
+  }
+  function uiRefresh() { uiObs.disconnect(); try { uiLang = S.lang; uiApply(screenEl); } finally { uiWatch(); } }
+  uiWatch();
   let lastTab = null, lastPanelSig = null, lastToast = '', lastViewKey = '', justSwitched = '';
   // Segmented switches (Scan / Upload / Paste, All / Slang / Hard, Slang / Customs / …): the screen is redrawn on every
   // tap, so the highlight is slid by hand from where it was to the new choice.
@@ -2679,6 +2845,7 @@
     const caret = focusQ ? document.activeElement.selectionStart : 0;
     const segs = segPlaces();
     scroll.innerHTML = views[S.tab]();
+    uiNow(scroll);
     scroll.scrollTop = lastTab === S.tab ? top : 0;
     // A new screen rises in; a new section or filter on the same screen deals its cards in. Other taps redraw in place.
     const viewKey = [S.tab, S.localSeg, S.wordFilter, S.city, S.activity, S.calDay, S.setSec, S.profSec].join('|');
@@ -2692,6 +2859,7 @@
     switchFlip();
     ringDrift();
     over.innerHTML = overlay();
+    uiNow(over);
     // The overlay is redrawn on every tap: a sheet or toast that was already showing stays put instead of sliding in again.
     const panelSig = [S.askOpen, S.calOpen, S.phrase && S.phrase.text, S.sheet, S.explain, S.cityPick, S.langPick, S.shareHelp, !!S.feedback, S.installHelp, S.acct, S.onb ? 'onb' + S.onb.step + (S.onb.test ? 't' : '') : '', S.activity, S.coach].join('|');
     over.classList.toggle('keep-panel', panelSig === lastPanelSig);
@@ -2904,7 +3072,7 @@
     'ask-open': () => { stopSpeaking(); S.explain = false; S.pending = null; S.sheet = null; S.phrase = null; S.askOpen = true; askChat(); askScroll(); },
     'ask-close': () => { S.askOpen = false; },
     'ask-new': () => { S.ask = null; askChat(); },
-    'ask-try': (d) => { askSend(d.q); return false; },
+    'ask-try': (d) => { askSend(uiT(d.q)); return false; }, // as shown on the chip, in their language
     read: () => { readLens(); },
     'speak-summary': () => { speak('summary', summaryText(SUMMARY[S.source])); },
     'speak-word': () => { if (S.phrase) { speak('word', S.phrase.text); return; } const e = D[S.sheet]; speak('word', e ? e.word : S.sheetRaw); },
@@ -3024,7 +3192,7 @@
     'share-help': () => { S.shareHelp = true; },
     'sync-on': () => { startSync(S.sync.code || LingerSync.newCode()); },
     'sync-off': () => { stopSync(); },
-    'sync-copy': async () => { const u = (document.getElementById('readerUrl') || {}).textContent || ''; try { await navigator.clipboard.writeText(u); showToast('Reader link copied'); } catch { window.prompt('Open this on your laptop:', u); } },
+    'sync-copy': async () => { const u = (document.getElementById('readerUrl') || {}).textContent || ''; try { await navigator.clipboard.writeText(u); showToast('Reader link copied'); } catch { window.prompt(uiT('Open this on your laptop:'), u); } },
     'share-try': () => { S.shareHelp = false; handleText(SHARE_SAMPLE, 'share'); },
     'beta-feedback': () => { S.feedback = { kind: 'bug', text: '', email: signedInAs() || '', screen: S.tab, sending: false }; },
     'beta-kind': (d) => { S.feedback.kind = d.v; },
