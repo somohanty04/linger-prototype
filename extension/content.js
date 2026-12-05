@@ -294,6 +294,14 @@
     /* Less on screen at once (user testing: cards felt text-heavy): a picture for the meaning, extra detail tucked into
        dropdowns, and a reply box for follow-up questions. */
     .wc-defrow { display: flex; align-items: flex-start; gap: 10px; }
+    .wc-top { cursor: grab; touch-action: none; user-select: none; }
+    .wc.wc-dragging .wc-top { cursor: grabbing; }
+    .wc.wc-dragging { box-shadow: 0 20px 50px rgba(16, 20, 80, 0.36); }
+    .wc-top button, .wc-top select { cursor: pointer; }
+    .wc-grip { position: absolute; z-index: 1; left: 50%; top: 4px; width: 44px; height: 12px; margin-left: -22px; padding: 0; border: 0; border-radius: 99px; background: transparent; cursor: grab !important; }
+    .wc-grip::before { content: ''; position: absolute; left: 6px; right: 6px; top: 4px; height: 4px; border-radius: 99px; background: rgba(255, 255, 255, 0.55); }
+    .wc-grip:hover::before { background: rgba(255, 255, 255, 0.85); }
+    .wc-grip:focus-visible { outline: 2px solid #FFFFFF; outline-offset: 1px; }
     .wc-loading { color: #5B6070; font-style: italic; }
     .wc-hl { background: #DCE3FF; color: #14183A; padding: 1px 4px; margin: 0 -2px; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .wc-emoji { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #F1F3FF; font-size: 22px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; }
@@ -626,6 +634,9 @@
   const CARD_MAX = 420, CARD_GAP = 12;
   function place(el, rect) {
     const isCard = el.classList.contains('wc');
+    if (isCard && !el.dataset.grip) makeMovable(el);
+    // Moved by the reader: it stays where they put it (scrolling and new content don't pull it back to the word).
+    if (isCard && el.dataset.moved) { keepOnScreen(el); return; }
     if (isCard) el.style.maxHeight = '';
     const w = el.offsetWidth, natural = el.offsetHeight;
     const x = Math.min(Math.max(8, rect.left), innerWidth - w - 8);
@@ -651,6 +662,56 @@
       el.style.setProperty('--wc-dy', below ? '-6px' : '6px');
       if (!calm()) el.classList.add('wc-in');
     }
+  }
+  // Move the card out of the way to read more of the page: drag its blue header (or the grip bar at its top), or
+  // focus the grip and use the arrow keys. Double-click the grip to put it back next to the text.
+  function keepOnScreen(el) {
+    el.style.maxHeight = '';
+    const w = el.offsetWidth, h = Math.min(el.offsetHeight, CARD_MAX, innerHeight - 16);
+    el.style.maxHeight = h + 'px';
+    const x = Math.min(Math.max(8, parseFloat(el.style.left) || 8), innerWidth - w - 8);
+    const y = Math.min(Math.max(8, parseFloat(el.style.top) || 8), innerHeight - h - 8);
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+  }
+  function makeMovable(el) {
+    el.dataset.grip = '1';
+    const top = el.querySelector('.wc-top');
+    if (!top) return;
+    const grip = document.createElement('button');
+    grip.type = 'button'; grip.className = 'wc-grip';
+    grip.title = 'Drag to move. Double-click to put it back.';
+    grip.setAttribute('aria-label', 'Move this card (arrow keys). Double-click to put it back.');
+    top.prepend(grip);
+    const moved = () => { el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
+    top.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || (e.target.closest('button, select, a, input') && e.target !== grip)) return;
+      e.preventDefault();
+      const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
+      let dragging = false;
+      top.setPointerCapture(e.pointerId);
+      const move = (ev) => {
+        if (!dragging && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; // a click, not a drag
+        if (!dragging) { dragging = true; moved(); el.classList.add('wc-dragging'); }
+        el.style.left = ev.clientX - dx + 'px'; el.style.top = ev.clientY - dy + 'px';
+        keepOnScreen(el);
+      };
+      const up = () => { top.removeEventListener('pointermove', move); top.removeEventListener('pointerup', up); top.removeEventListener('pointercancel', up); el.classList.remove('wc-dragging'); };
+      top.addEventListener('pointermove', move); top.addEventListener('pointerup', up); top.addEventListener('pointercancel', up);
+    });
+    grip.addEventListener('keydown', (e) => {
+      const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (!d) return;
+      e.preventDefault(); e.stopPropagation();
+      const step = e.shiftKey ? 80 : 20;
+      moved();
+      el.style.left = (parseFloat(el.style.left) || 0) + d[0] * step + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + d[1] * step + 'px';
+      keepOnScreen(el);
+    });
+    grip.addEventListener('dblclick', () => {
+      delete el.dataset.moved; delete el.dataset.side;
+      const target = cardSpan || cardRange;
+      if (target) place(el, target.getBoundingClientRect());
+    });
   }
   // ---------- pieces shared by word and phrase cards ----------
   // A sentence ends at . ! or ? followed by a capital letter, so "e.g. money" or "etc. and" don't cut it short.
