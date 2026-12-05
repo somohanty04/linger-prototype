@@ -335,6 +335,14 @@
     .wc-q { align-self: flex-end; max-width: 85%; padding: 8px 12px; border-radius: 12px 12px 3px 12px; background: #5362FF; color: #FFFFFF; font-size: 15px; font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
     .wc-a { padding: 10px 12px; border-radius: 12px; background: #F6F7FF; color: #252A39; font-size: 15px; font-weight: 500; line-height: 22px; white-space: pre-wrap; overflow-wrap: anywhere; }
     .wc-a.wait { color: #5B6070; font-style: italic; }
+    .wc-a:has(.md), .msg-ai:has(.md) { white-space: normal; }
+    .md p { margin: 0; }
+    .md p + p, .md ul + p, .md ol + p { margin-top: 8px; }
+    .md .md-h { margin: 12px 0 2px; font-size: 12px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: #2B39B2; }
+    .md .md-h:first-child { margin-top: 0; }
+    .md ul, .md ol { margin: 4px 0 0; padding-left: 20px; }
+    .md li + li { margin-top: 3px; }
+    .md strong { font-weight: 800; color: #1F2AA8; }
     .wc-a.err { background: #FFE7DF; color: #A81F64; }
     .wc-ask { display: flex; align-items: center; gap: 6px; margin: 0; }
     .wc-ask input { flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 2px solid #C4C8D4; border-radius: 99px; background: #FFFFFF; color: #252A39; font-size: 15px; font-weight: 600; }
@@ -787,6 +795,23 @@
   // Reply box at the bottom of a card (like follow-ups under an AI answer in search): ask about anything on the card
   // you still don't understand. Claude gets the highlighted text, what the card said, the paragraph around it, and
   // the questions so far. Only with AI explanations allowed; hidden when the reader said no to AI.
+  // AI answers in small pieces (like the phone app): "### " lines become short headings, "- " / "1. " lines lists and
+  // **words** bold. Escaped first, so an answer can never add its own HTML. plainOf: the same answer for reading aloud.
+  function mdHtml(t) {
+    const out = []; let list = null;
+    const inline = (x) => esc(x).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+    const flush = () => { if (list) out.push(`<${list.tag}>${list.items.map((x) => `<li>${inline(x)}</li>`).join('')}</${list.tag}>`); list = null; };
+    String(t || '').split('\n').forEach((line) => {
+      const x = line.trim(); let m;
+      if (!x) { flush(); return; }
+      if ((m = x.match(/^#{1,4}\s+(.+)/)) || (m = x.match(/^\*\*([^*]{2,60})\*\*:?$/))) { flush(); out.push(`<p class="md-h">${inline(m[1].replace(/:$/, ''))}</p>`); return; }
+      if ((m = x.match(/^[-•*]\s+(.*)/))) { if (!list || list.tag !== 'ul') { flush(); list = { tag: 'ul', items: [] }; } list.items.push(m[1]); return; }
+      if ((m = x.match(/^\d+[.)]\s+(.*)/))) { if (!list || list.tag !== 'ol') { flush(); list = { tag: 'ol', items: [] }; } list.items.push(m[1]); return; }
+      flush(); out.push(`<p>${inline(x)}</p>`);
+    });
+    flush(); return `<div class="md">${out.join('')}</div>`;
+  }
+  const plainOf = (t) => String(t || '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '').replace(/^\s*[-•*]\s+/gm, '').trim();
   async function askFollowUp(body) {
     if (api) return send({ type: 'ai-ask', body });
     if (!window.LINGER_AI_URL) return { error: 'off' };
@@ -821,9 +846,9 @@
       busy = false; btn.disabled = false;
       if (!isCur()) return;
       if (r && r.answer) {
-        const a = r.answer.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, '');
-        hist.push({ q, a });
-        wait.className = 'wc-a'; wait.textContent = a;
+        const a = r.answer;
+        hist.push({ q, a: plainOf(a) });
+        wait.className = 'wc-a'; wait.innerHTML = mdHtml(a);
         if (L) { wait.lang = L; wait.dir = rtl(L) ? 'rtl' : 'auto'; }
       } else { wait.className = 'wc-a err'; wait.textContent = ERR[r && (r.error === 'busy' || r.error === 'off') ? r.error : 'failed']; }
       place(card, rect()); scrollDown();
@@ -1788,12 +1813,12 @@
   function drawLog(pending, err) {
     if (!askBox) return;
     const log = askBox.querySelector('#log');
-    const msgs = askHist.map((t, i) => `<div class="msg-me">${esc(t.q)}</div><div class="msg-ai"${t.lang ? ` lang="${esc(t.lang)}"` : ''}>${esc(t.a)}<button type="button" class="ask-hear" data-i="${i}">🔊 ${esc(T('Read aloud'))}</button></div>`).join('');
+    const msgs = askHist.map((t, i) => `<div class="msg-me">${esc(t.q)}</div><div class="msg-ai"${t.lang ? ` lang="${esc(t.lang)}"` : ''}>${mdHtml(t.a)}<button type="button" class="ask-hear" data-i="${i}">🔊 ${esc(T('Read aloud'))}</button></div>`).join('');
     const intro = askHist.length || pending ? '' : `<div class="msg-ai">${esc(T(INTRO))}</div>
       <div class="ask-sugg">${SUGGEST.map((s) => `<button type="button">${esc(T(s))}</button>`).join('')}</div>`;
     log.innerHTML = intro + msgs + (pending ? `<div class="msg-me">${esc(pending)}</div>${err ? '' : `<div class="msg-ai wait">${esc(T('Reading the page…'))}</div>`}` : '') + (err ? `<div class="msg-ai err">${esc(err)}</div>` : '');
     log.querySelectorAll('.ask-sugg button').forEach((b) => { b.onclick = () => ask(b.textContent); });
-    log.querySelectorAll('.ask-hear').forEach((b) => { b.onclick = () => { const t = askHist[+b.dataset.i]; speakAlong(b.parentElement, t.a, t.lang || 'en-US'); }; });
+    log.querySelectorAll('.ask-hear').forEach((b) => { b.onclick = () => { const t = askHist[+b.dataset.i]; speakIt(plainOf(t.a), t.lang || 'en-US'); }; });
     log.scrollTop = log.scrollHeight;
     if (pending && !err && !uiLang) waitCycle(log.querySelector('.msg-ai.wait'), ['Reading the page…', 'Finding the answer…', 'Writing it in simple words…']);
   }
@@ -1805,7 +1830,7 @@
     drawLog(q);
     let r = null;
     try { r = await askServer(q); } catch {} finally { asking = false; } // a failed request must not lock the chat
-    if (r && r.answer) { askHist.push({ q, a: r.answer.replace(/\*\*(.+?)\*\*/g, '$1').replace(/^#+\s*/gm, ''), lang: myLang() }); drawLog(); }
+    if (r && r.answer) { askHist.push({ q, a: r.answer, lang: myLang() }); drawLog(); }
     else drawLog(q, T(ERR[r && (r.error === 'busy' || r.error === 'off') ? r.error : 'failed']));
     if (askBox) askBox.querySelector('#q').focus();
   }

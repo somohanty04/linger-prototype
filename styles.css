@@ -1916,3 +1916,52 @@ html[data-contrast="high"] .save-btn.on { box-shadow: inset 0 0 0 1px var(--indi
 .ask-send { flex: none; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--cta); color: #FFFFFF; cursor: pointer; }
 .ask-send:disabled { opacity: 0.5; cursor: default; }
 .ask-panel .ai-ask { flex: none; }
+
+/* ---------- Past scans (Recent scans on Lens, the Past scans sheet) ---------- */
+.lh-recent { flex: none; display: flex; flex-direction: column; gap: 6px; }
+.lh-recent-h { display: flex; align-items: center; justify-content: space-between; padding: 0 4px; }
+.lh-recent-h strong { font-size: calc(15px * var(--ts, 1)); color: var(--indigo-900); }
+.lh-recent-h .link-btn { text-decoration: none; font-size: calc(14px * var(--ts, 1)); }
+.scan-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.scan-row { display: flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 14px; background: #FFFFFF; }
+.scan-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 12px; border: 0; background: none; border-radius: 14px; text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.scan-open:active { background: var(--indigo-50); }
+.scan-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; background: var(--indigo-50); font-size: 20px; }
+.scan-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.scan-txt strong { font-size: calc(15px * var(--ts, 1)); line-height: 1.3; color: var(--ink); overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.scan-open .go { flex: none; font-size: 22px; color: var(--indigo-600); }
+.scan-row .lh-x { margin-right: 6px; }
+.scans-sheet .panel { gap: 12px; max-height: 86%; overflow: hidden; }
+.scans-sheet .scan-list { overflow-y: auto; min-height: 0; padding-bottom: 4px; }
+.scans-none { margin: 8px 4px; }
+.scans-clear { align-self: center; margin-top: 4px; color: var(--muted); font-size: calc(14px * var(--ts, 1)); }
+html[data-theme="dark"] .scan-row { background: #1B1E2E; }
+html[data-theme="dark"] .scan-ic { background: #22263A; }
+
+/* Result screen: one clear next step at the top, and the reader's language as a pill next to the views */
+.lh-again { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; border-radius: 99px; font-weight: 800; }
+.lh-trpill { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border: 1px solid var(--indigo-300); border-radius: 99px; background: #FFFFFF; color: var(--indigo-900); font: 700 calc(13px * var(--ts, 1))/1 var(--font); cursor: pointer; }
+.lh-trpill svg { width: 16px; height: 16px; }
+.lh-trpill.on { border-color: var(--indigo-fill); background: var(--indigo-fill); color: #FFFFFF; }
+.lh-rhead { flex-wrap: wrap; }
+.lh-listtr { display: block; margin-top: 2px; font-weight: 600; color: var(--indigo-700); }
+
+/* Ask Linger answers: a short direct answer, then small headed sections with lists */
+.ask-a > :first-child { margin-top: 0; }
+.ask-a p.ask-h { margin: 12px 0 2px; font-size: calc(13px * var(--ts, 1)); font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: var(--indigo-700); }
+.ask-a p.ask-h:first-child { margin-top: 0; }
+.ask-a ol { margin: 6px 0 0; padding-left: 20px; }
+.ask-a ul, .ask-a ol { margin-top: 4px; }
+.ask-a p + ol, .ask-a ol + p, .ask-a ul + .ask-h, .ask-a ol + .ask-h { margin-top: 10px; }
+.ask-a strong { font-weight: 800; color: var(--indigo-900); }
+.ask-trwait { display: block; margin-bottom: 4px; font-size: calc(12px * var(--ts, 1)); font-weight: 700; color: var(--indigo-600); }
+html[data-theme="dark"] .ask-a p.ask-h, html[data-theme="dark"] .ask-a strong { color: #B1B7FF; }
+
+/* Scan frame: the corners are handles (a big, easy touch target around each one); outside the frame dims once moved */
+.lh-frame .k { pointer-events: auto; touch-action: none; cursor: grab; outline: none; }
+.lh-frame .k::before { content: ''; position: absolute; inset: -18px; }
+.lh-frame .k:focus-visible { box-shadow: 0 0 0 3px #FFFFFF, 0 0 0 6px var(--indigo-600); }
+.lh-frame.dragging .k { cursor: grabbing; }
+.lh-card:has(video) .lh-frame.moved { border-radius: 10px; box-shadow: 0 0 0 9999px rgba(10, 12, 40, .38); }
+.lh-card .lh-hint, .lh-card .lh-flip { z-index: 2; }
+.lh-frame.dragging { transition: none; }
