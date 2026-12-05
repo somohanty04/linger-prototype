@@ -56,7 +56,7 @@ const SCHEMAS = {
       meaning: str('What the word means in this sentence, in one short plain sentence. No dictionary-style labels.'),
       // (plainSentence used to be here: no app used it, and writing it made every answer slower.)
       synonyms: { type: 'array', items: { type: 'string' }, description: '1 to 3 easier, common words or short phrases (1 to 3 words each) that mean the same as the word here, easiest first. Empty if there are none.' },
-      example: str('A new, very simple example sentence of 6 to 12 common words that uses the word with the same meaning, about a different, everyday situation. Never copy, shorten or reword the context sentence. Keep the word exactly as written in <word> if the grammar allows.'),
+      example: str('A new, very simple example sentence of 6 to 12 common words that uses the word with the same meaning, about a different, everyday situation. Never copy, shorten or reword the context sentence. The sentence MUST contain the word from <word> itself (exactly as written, or with only its ending changed for grammar, like -s, -ed or -ing). Never swap it for a synonym or another word: the reader is learning this word.'),
       exampleEasy: str('The example sentence with the word replaced by the first synonym (fix grammar if needed). Empty string if there are no synonyms.'),
       emoji: str('One emoji that pictures what it means here, to help a learner remember it (for example 🏠 for a rented home, 💵 for paying). Empty string if no emoji clearly fits.')
     }
@@ -284,7 +284,7 @@ export function buildRequest(input) {
   }
   const { mode, text, context } = input;
   const ask = mode === 'word'
-    ? `Explain the word in <word> as it is used in <context>.`
+    ? `Explain the word in <word> as it is used in <context>. The example sentence must use that exact word, not a synonym.`
     : `Explain the highlighted text in <highlight> as it is used in <context>.`;
   const tag = mode === 'word' ? 'word' : 'highlight';
   return {
