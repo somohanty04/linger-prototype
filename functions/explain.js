@@ -51,22 +51,25 @@ const SCHEMAS = {
   word: {
     type: 'object',
     additionalProperties: false,
-    required: ['meaning', 'synonyms', 'example', 'exampleEasy'],
+    required: ['meaning', 'synonyms', 'example', 'exampleEasy', 'emoji'],
     properties: {
       meaning: str('What the word means in this sentence, in one short plain sentence. No dictionary-style labels.'),
       // (plainSentence used to be here: no app used it, and writing it made every answer slower.)
       synonyms: { type: 'array', items: { type: 'string' }, description: '1 to 3 easier, common words or short phrases (1 to 3 words each) that mean the same as the word here, easiest first. Empty if there are none.' },
       example: str('A new, very simple example sentence of 6 to 12 common words that uses the word with the same meaning, about a different, everyday situation. Never copy, shorten or reword the context sentence. Keep the word exactly as written in <word> if the grammar allows.'),
-      exampleEasy: str('The example sentence with the word replaced by the first synonym (fix grammar if needed). Empty string if there are no synonyms.')
+      exampleEasy: str('The example sentence with the word replaced by the first synonym (fix grammar if needed). Empty string if there are no synonyms.'),
+      emoji: str('One emoji that pictures what it means here, to help a learner remember it (for example 🏠 for a rented home, 💵 for paying). Empty string if no emoji clearly fits.')
     }
   },
   phrase: {
     type: 'object',
     additionalProperties: false,
-    required: ['meaning', 'plain', 'hardWords'],
+    required: ['meaning', 'plain', 'synonyms', 'emoji', 'hardWords'],
     properties: {
       meaning: str('What the highlighted text means here and why it matters to the reader, in 1 or 2 short plain sentences.'),
       plain: str('The highlighted text rewritten in simple English with the same meaning.'),
+      synonyms: { type: 'array', items: { type: 'string' }, description: 'For a short phrase or idiom: 1 to 3 simpler, common ways to say the same thing (1 to 5 words each), easiest first. Empty for a whole sentence or when there are none.' },
+      emoji: str('One emoji that pictures what it means here, to help a learner remember it (for example 🏠 for a rented home, 💵 for paying). Empty string if no emoji clearly fits.'),
       hardWords: {
         type: 'array',
         description: 'Up to 5 words or idioms in the highlighted text that a learner may not know, in the order they appear. Empty if there are none.',
@@ -314,7 +317,7 @@ export function readResult(response, asked = false) {
     if (!out.found || !out.name) return { city: null };
     const key = (w) => s(w, 40).toLowerCase().replace(/[^a-z]/g, '');
     return { city: {
-      name: s(out.name, 40), state: s(out.state, 2).toUpperCase(), nick: s(out.nick, 40), emoji: s(out.emoji, 8) || '📍',
+      name: s(out.name, 40), state: s(out.state, 2).toUpperCase(), nick: s(out.nick, 40), emoji: s(out.emoji, 16) || '📍',
       lat: Number(out.lat) || 0, lon: Number(out.lon) || 0, transit: s(out.transit, 160), talk: s(out.talk, 300),
       slang: (out.slang || []).slice(0, 6).map((x) => ({ k: 'c' + key(x.word), word: s(x.word, 40), say: s(x.say, 40), meaning: s(x.meaning, 300), sentence: s(x.sentence, 300), local: s(x.local, 300) })).filter((x) => x.word && x.meaning),
       customs: (out.customs || []).slice(0, 4).map((x) => ({ ic: s(x.ic, 8), tag: s(x.tag, 24), title: s(x.title, 80), body: s(x.body, 400) })).filter((x) => x.title && x.body),
@@ -325,8 +328,8 @@ export function readResult(response, asked = false) {
   if (Array.isArray(out.translations)) return { translations: out.translations.map((t) => s(t, 900)) };
   if (typeof out.translation === 'string') return { translation: s(out.translation, 900), sentence: s(out.sentence, 900), note: s(out.note, 400) };
   if (out.hardWords) {
-    return { meaning: s(out.meaning), plain: s(out.plain, 900), hardWords: out.hardWords.slice(0, 5).map((h) => ({ word: s(h.word, 60), meaning: s(h.meaning, 200), easier: s(h.easier, 60) })) };
+    return { meaning: s(out.meaning), plain: s(out.plain, 900), synonyms: (out.synonyms || []).slice(0, 3).map((x) => s(x, 60)).filter(Boolean), emoji: s(out.emoji, 16), hardWords: out.hardWords.slice(0, 5).map((h) => ({ word: s(h.word, 60), meaning: s(h.meaning, 200), easier: s(h.easier, 60) })) };
   }
   return { meaning: s(out.meaning), synonyms: (out.synonyms || []).slice(0, 3).map((x) => s(x, 40)).filter(Boolean),
-    example: s(out.example, 300), exampleEasy: s(out.exampleEasy, 300) };
+    example: s(out.example, 300), exampleEasy: s(out.exampleEasy, 300), emoji: s(out.emoji, 16) };
 }
