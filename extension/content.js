@@ -33,7 +33,12 @@
     bookmark(cardEl, false, cardEl.dataset.label || 'this');
     cardEl.querySelector('#note').textContent = r && r.queued ? 'Removed from your saved words, here and on your phone.' : 'Removed from your saved words.';
   }
+  // The quick tour (tour.html, opened from the Linger menu) runs this script on a practice letter. There, saving is
+  // pretend (nothing reaches saved words or the phone) and settings changes stay on the page.
+  const TOUR = !!window.LINGER_TOUR;
+  const tourSay = (name, detail) => { if (TOUR) window.dispatchEvent(new CustomEvent(name, { detail })); };
   function send(msg) {
+    if (TOUR && (msg.type === 'save' || msg.type === 'unsave')) return Promise.resolve({ ok: true });
     if (!api) return Promise.resolve(null);
     if (!alive()) { retire(true); return Promise.resolve(null); }
     try { return chrome.runtime.sendMessage(msg).catch(() => { if (!alive()) retire(true); return null; }); }
@@ -682,7 +687,7 @@
     grip.title = 'Drag to move. Double-click to put it back.';
     grip.setAttribute('aria-label', 'Move this card (arrow keys). Double-click to put it back.');
     top.prepend(grip);
-    const moved = () => { el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
+    const moved = () => { if (!el.dataset.moved) tourSay('linger-card-moved'); el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
     top.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || (e.target.closest('button, select, a, input') && e.target !== grip)) return;
       e.preventDefault();
@@ -931,6 +936,7 @@
       </div>`;
     layer.appendChild(card);
     redraw();
+    tourSay('linger-card-opened', { type: 'word' });
     // The dropdown changes the card's height: keep it in place (and scrolled to what just opened).
     card.querySelector('#ctxd').addEventListener('toggle', (e) => { if (card && cardSpan === sp) { place(card, sp.getBoundingClientRect()); if (e.target.open) e.target.scrollIntoView({ block: 'nearest' }); } });
     if (aiOK()) waitCycle(card.querySelector('#ai'));
@@ -1213,6 +1219,7 @@
       </div>`;
     layer.appendChild(card);
     redraw();
+    tourSay('linger-card-opened', { type: 'phrase' });
     card.querySelector('#ctxd').addEventListener('toggle', (e) => { if (card && cardRange === range) { place(card, range.getBoundingClientRect()); if (e.target.open) e.target.scrollIntoView({ block: 'nearest' }); } });
     addTranslation(() => card && cardRange === range, () => range.getBoundingClientRect(), text, fromText || para.slice(0, 1500), false);
     replyBox({ isCur: () => card && cardRange === range, topic: text, seed: () => (ai ? ai.meaning : changed ? plain : ''), context: aiCtx, rect: () => range.getBoundingClientRect() });
@@ -1432,7 +1439,7 @@
     e.preventDefault();
     const order = ['', 'easy', ...(S.transLang && S.transLang !== 'en' ? ['mine'] : [])];
     S.swap = order[(order.indexOf(S.swap) + 1) % order.length];
-    try { if (api && alive()) chrome.storage.local.set({ swap: S.swap }); } catch {}
+    try { if (api && alive() && !TOUR) chrome.storage.local.set({ swap: S.swap }); } catch {}
     apply(); noted = '';
     const L = myLang();
     (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(swapLabel()) + ' · Alt+Shift+L')); // in the reader's language
@@ -1811,13 +1818,14 @@
     scheduleSwap();
     showFab();
   }
+  const TOUR_S = { off: false, paused: [], highlight: true, swap: '', density: 'normal', bigger: false };
   if (api) {
-    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' }, (v) => { Object.assign(S, v); apply(); });
+    chrome.storage.local.get({ off: false, highlight: false, paused: [], bigger: false, aiOn: null, aiConsent: '', assistant: true, transLang: '', swap: '', density: 'normal' }, (v) => { Object.assign(S, v, TOUR ? TOUR_S : {}); apply(); });
     chrome.storage.onChanged.addListener((ch) => {
       if (dead) return;
       if (ch.saved && card && card.dataset.key) bookmark(card, (ch.saved.newValue || []).some((x) => x.key === card.dataset.key), card.dataset.label || 'this');
       const was = active();
-      Object.keys(ch).forEach((key) => { if (key in S) S[key] = ch[key].newValue; });
+      Object.keys(ch).forEach((key) => { if (key in S && !(TOUR && key in TOUR_S)) S[key] = ch[key].newValue; });
       // A new density: take the underlines off and find the hard words again with the new line.
       if (ch.density && was && active()) { closeCard(); unwrapAll(); apply(); }
       else if (active() !== was || ch.bigger || ch.highlight) apply();

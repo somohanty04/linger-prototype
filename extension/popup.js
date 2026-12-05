@@ -307,3 +307,6 @@ async function localize(lang) {
   askWhy();
   localize(transLang).then(() => { askWhy(); pageBtn(); chrome.storage.local.get({ saved: [] }).then((v) => drawSaved(v.saved)); });
 })();
+
+// Quick tour: a hands-on practice page in a new tab (tour.html), where bubbles point at each feature.
+$('tourOpen').onclick = () => { chrome.tabs.create({ url: chrome.runtime.getURL('tour.html') }); window.close(); };
