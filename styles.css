@@ -295,6 +295,9 @@ button.side-link { border: 0; font-size: calc(15px * var(--ts, 1)); }
 .del-card .sync-h { color: var(--bad-ink); }
 .del-list { margin: 0; padding-left: 20px; }
 .del-dev { display: flex; align-items: flex-start; gap: 8px; }
+.del-export { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background: var(--surface); border: 1px solid var(--line); }
+.del-export .btn { display: inline-flex; align-items: center; gap: 8px; padding: 0 16px; background: transparent; }
+.del-export .btn svg { flex: none; }
 .del-dev input { margin-top: 3px; }
 .danger-btn { background: var(--bad-ink); border-color: var(--bad-ink); color: #FFFFFF; }
 .link-btn.del-link { color: var(--bad-ink); }
@@ -1450,6 +1453,8 @@ html[data-theme="dark"] .setup-go { color: #C3C9FF; }
 .lh-blocked p { margin: 0; font-size: calc(14px * var(--ts, 1)); line-height: 1.45; }
 .lh-blocked .small { color: var(--muted); }
 .lh-alt { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 4px; }
+/* .small-btn sits at the left by default (align-self: flex-start); in the centred camera-off card it belongs in the middle with the other buttons. */
+.lh-blocked > .small-btn { align-self: center; }
 .lh-thumb { width: 96px; height: 96px; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
 .lh-cancel-page { position: absolute; top: 10px; left: 50%; transform: translateX(-50%); z-index: 3; padding: 6px 12px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); }
 /* Last scan / didn't finish */
@@ -1495,7 +1500,7 @@ html[data-theme="dark"] .setup-go { color: #C3C9FF; }
 .shell-block strong { font-size: calc(24px * var(--ts, 1)); }
 /* Sync status on Words */
 .sync-line { display: flex; align-items: center; gap: 8px; margin: 0; font-size: calc(13px * var(--ts, 1)); font-weight: 600; color: var(--muted); }
-.sync-line .dot { width: 8px; height: 8px; border-radius: 50%; background: #868B99; }
+.sync-line .dot { position: static; flex: none; width: 8px; height: 8px; border-radius: 50%; background: #868B99; }
 .sync-line.ok .dot { background: var(--indigo-600); } .sync-line.ok { color: var(--indigo-900); }
 .sync-line.wait .dot { background: var(--indigo-300); }
 .sync-line.bad .dot { background: #A81F64; } .sync-line.bad { color: #A81F64; }

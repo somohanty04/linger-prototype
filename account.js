@@ -24,6 +24,9 @@
 // Deleting the account (account sheet → Delete account and data): after the password is checked again, the profile
 // (reading setup, learning history, picture), every saved word and then the sign-in itself are deleted, and this
 // device forgets the account. Words shared through a pairing code (pairs/{code}) aren't part of the account and stay.
+// Before deleting, "Download my data" saves one JSON file with everything the account holds (saved words, reading setup,
+// learning history, picture) plus what this phone keeps. On the iPhone app it opens the Share sheet (Save to Files,
+// AirDrop, Mail); in a browser it downloads the file.
 //
 // Testing without Firebase: ?accounttest=1 uses a same-browser stand-in (fake sign-in; localStorage + BroadcastChannel,
 // so two tabs act like two devices). ?emulator=1 uses the Firebase emulators on this computer (see README).
@@ -168,7 +171,7 @@
   const REM_KEY = 'linger.rememberAcct';
   const remembered = () => { try { const r = JSON.parse(localStorage.getItem(REM_KEY) || 'null'); return r && r.email ? r : null; } catch { return null; } };
   const remember = (mail) => { try { if (mail) localStorage.setItem(REM_KEY, JSON.stringify({ email: mail, at: Date.now() })); else localStorage.removeItem(REM_KEY); } catch {} };
-  const A = { mode: 'in', view: '', keep: true, sec: { open: '', newEmail: '', pw: '', err: '', sent: null }, loadingSince: Date.now(), confirmOut: false, resetSent: null, firstSync: false, verifyNote: '', auth: 'loading', user: null, sync: '', msg: '', open: false, busy: false, email: '', pw: '', err: '', note: '', del: false, delPw: '', delDevice: false, delStep: '', deleting: false };
+  const A = { mode: 'in', view: '', keep: true, sec: { open: '', newEmail: '', pw: '', err: '', sent: null }, loadingSince: Date.now(), confirmOut: false, resetSent: null, firstSync: false, verifyNote: '', auth: 'loading', user: null, sync: '', msg: '', open: false, busy: false, email: '', pw: '', err: '', note: '', del: false, delPw: '', delDevice: false, delStep: '', deleting: false, exp: '', expMsg: '' };
   // After an account is deleted the page reloads (to clear what's in memory); this note says what happened.
   try { const n = sessionStorage.getItem('linger.acct.deletedNote'); if (n) { A.note = n; sessionStorage.removeItem('linger.acct.deletedNote'); } } catch {}
   let adapter = null, remote = null, unlisten = null, applying = false, prev = null, timer = null;
@@ -308,6 +311,68 @@
     const r = remembered(); if (r && email && r.email.toLowerCase() === String(email).toLowerCase()) keys.push(REM_KEY);
     keys.forEach((k) => { try { localStorage.removeItem(k); } catch {} });
   }
+  // ---------- download my data ----------
+  // Firestore timestamps become ISO dates; everything else is copied as is.
+  const plain = (v) => {
+    if (v && typeof v.toDate === 'function') { try { return v.toDate().toISOString(); } catch { return String(v); } }
+    if (typeof v === 'number' && v > 1e12 && v < 1e13) return new Date(v).toISOString(); // test mode keeps Date.now()
+    if (Array.isArray(v)) return v.map(plain);
+    if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, plain(x)]));
+    return v;
+  };
+  const NAMES = { w: 'word', m: 'meaning', s: 'sentence', p: 'plainEnglish', place: 'where', date: 'saved' };
+  const local = (k) => { try { const v = localStorage.getItem(k); if (v == null) return undefined; try { return JSON.parse(v); } catch { return v; } } catch { return undefined; } };
+  async function buildExport() {
+    const uid = A.user.uid, b = backend();
+    let profile = A.profile || {};
+    try { profile = (await b.getProfile(uid)) || profile; } catch {}
+    const acct = remote || {}, here = adapter ? adapter.words() : {};
+    const keys = [...new Set([...Object.keys(acct), ...Object.keys(here)])];
+    const words = keys.map((k) => {
+      const r = plain({ ...(here[k] || {}), ...(acct[k] || {}) }), o = {};
+      for (const [f, name] of Object.entries(NAMES)) if (r[f]) o[name] = r[f];
+      for (const [f, x] of Object.entries(r)) if (!(f in NAMES) && x !== '' && x != null) o[f] = x;
+      if (!acct[k]) o.onlyOnThisPhone = true;
+      return o;
+    });
+    const { photo, ...rest } = plain(profile);
+    return {
+      about: 'Your Linger data. Saved words, reading setup and learning history come from your account; "thisPhone" is what this phone keeps on its own.',
+      downloaded: new Date().toISOString(),
+      account: { email: A.user.email },
+      savedWords: words,
+      profile: rest,
+      profilePicture: photo || null,
+      thisPhone: { readingSetup: local('linger.prefs.v1') ?? null, learningHistory: local('linger.learn.v1') ?? null, languages: local('linger.langs') ?? null }
+    };
+  }
+  // iPhone app and phones: the Share sheet (Save to Files, AirDrop, Mail). Browsers: a normal download.
+  async function saveFile(name, text) {
+    const blob = new Blob([text], { type: 'application/json' });
+    let file = null; try { file = new File([blob], name, { type: 'application/json' }); } catch {}
+    const touch = matchMedia('(pointer: coarse)').matches || !!window.LINGER_SHELL;
+    if (file && touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], title: 'My Linger data' }); return 'shared'; }
+      catch (e) { if (e && e.name === 'AbortError') return 'cancelled'; }
+    }
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    return 'downloaded';
+  }
+  async function exportData() {
+    if (A.exp === 'busy' || A.auth !== 'in') return;
+    A.exp = 'busy'; A.expMsg = ''; paint();
+    try {
+      const data = await buildExport();
+      const day = new Date().toISOString().slice(0, 10);
+      const how = await saveFile(`linger-data-${day}.json`, JSON.stringify(data, null, 2));
+      const n = data.savedWords.length, what = `${n === 1 ? '1 saved word' : n + ' saved words'}, your setup and history`;
+      A.exp = how === 'cancelled' ? '' : 'done';
+      A.expMsg = how === 'shared' ? `Ready: ${what}. Pick Save to Files to keep it.` : how === 'downloaded' ? `Downloaded: ${what}. Check your Downloads folder.` : '';
+    } catch (e) { A.exp = 'err'; A.expMsg = 'Couldn’t make the file. Check your connection and try again.'; }
+    paint();
+  }
   async function deleteAccount() {
     if (A.busy || A.auth !== 'in') return;
     if (!A.delPw) { A.err = 'Enter your password to confirm.'; paint(); return; }
@@ -338,7 +403,8 @@
     location.reload(); // start clean: the reading setup and learning history are also kept in memory
   }
   const ACT = {
-    delopen: () => { A.del = true; A.err = ''; A.delPw = ''; A.delDevice = false; paint(); setTimeout(() => { const el = document.getElementById('acctDelPw'); if (el) el.focus(); }, 0); },
+    export: () => exportData(),
+    delopen: () => { A.del = true; A.err = ''; A.delPw = ''; A.delDevice = false; A.exp = ''; A.expMsg = ''; paint(); setTimeout(() => { const el = document.getElementById('acctDelPw'); if (el) el.focus(); }, 0); },
     delcancel: () => { if (A.busy) return; A.del = false; A.err = ''; A.delPw = ''; paint(); },
     open: () => { A.open = true; A.err = ''; const r = remembered(); if (r && !A.email && A.mode === 'in') A.email = r.email; paint(); setTimeout(() => { const el = document.getElementById(r && A.email === r.email ? 'acctPw' : 'acctEmail'); if (el) el.focus(); }, 0); },
     notme: () => { remember(''); A.email = ''; A.pw = ''; A.err = ''; paint(); setTimeout(() => { const el = document.getElementById('acctEmail'); if (el) el.focus(); }, 0); },
@@ -531,6 +597,7 @@
       ${pwBox}${sentBox}</div>`;
   }
 
+  const DL = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>';
   // Says exactly what is and isn't deleted before anything happens.
   function deleteCard() {
     const n = remote ? Object.keys(remote).length : 0;
@@ -543,6 +610,9 @@
         <li>The ${n === 1 ? 'saved word' : n + ' saved words'} in your account, with their meanings, sentences, places and dates</li>
         <li>Your learning history</li><li>Your reading setup: what you read, your languages and English level</li><li>Your profile picture</li></ul>
       <div class="small">The account’s words are also removed from this phone. This can’t be undone.</div>
+      <div class="del-export"><div class="small"><strong>Keep a copy first?</strong> Download your saved words, reading setup, learning history and picture as one file.</div>
+        <button type="button" class="btn ghost small-btn" data-acct="export" ${A.busy || A.exp === 'busy' ? 'disabled' : ''}>${DL}${A.exp === 'busy' ? 'Getting your data…' : A.exp === 'done' ? 'Download again' : 'Download my data'}</button>
+        ${A.expMsg ? `<div class="small" role="${A.exp === 'err' ? 'alert' : 'status'}"${A.exp === 'err' ? ' style="color: var(--bad-ink, #A81F64)"' : ''}>${esc(A.expMsg)}</div>` : ''}</div>
       <div class="small"><strong>Not deleted:</strong> words shared through a pairing code (live sync) aren’t part of your account, so they stay in that code’s shared list, which anyone with the code can read${code ? ` (this phone uses <span translate="no">${esc(pretty)}</span>)` : ''}. To clear them, remove those words while live sync is on, then turn it off. The Chrome extension keeps its own saved list on your laptop.</div>
       <label class="small del-dev"><input type="checkbox" id="acctDelDevice" ${A.delDevice ? 'checked' : ''} ${A.busy ? 'disabled' : ''}> Also clear this phone’s reading setup and learning history</label>
       <input class="paste-box" style="${inputStyle}" id="acctDelPw" type="password" autocomplete="current-password" placeholder="Your password, to confirm" aria-label="Your password, to confirm" value="${esc(A.delPw)}" ${A.busy ? 'disabled' : ''}>
