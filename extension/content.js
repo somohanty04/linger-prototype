@@ -930,7 +930,7 @@
       <div class="wc-body">
         <div class="wc-ctx" id="def"></div>
         <div class="wc-syn" id="syn"></div>
-        <details class="wc-more" id="ctxd" hidden><summary>In context: what it means here</summary><div class="wc-more-in" id="ctx"></div></details>
+        <details class="wc-more" id="ctxd" hidden><summary>See it in a sentence</summary><div class="wc-more-in" id="ctx"></div></details>
         <div class="wc-ctx" id="tr" hidden></div>
         <p class="wc-note" id="ai">${aiOK() ? AI_WAIT : ''}</p>
         <div class="wc-reply" id="reply" hidden></div>
