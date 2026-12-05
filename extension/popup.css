@@ -1,4 +1,5 @@
-/* Linger toolbar menu. Linger – App / Design System: Figtree, the indigo scale, 12px cards, pill buttons. */
+/* Linger toolbar menu. Figma: Linger – App – Design System › Components › Chrome extension (variation A, Trimmed list).
+   Figtree, the indigo scale, 12px cards, 44px one-line rows, pill buttons. Must fit Chrome's 600px popup without scrolling. */
 @font-face { font-family: 'Figtree'; src: url('fonts/figtree-latin.woff2') format('woff2'); font-weight: 300 900; font-style: normal; }
 :root {
   --indigo-900: #1F2AA8; --indigo-700: #2B39B2; --indigo-600: #4451E0; --indigo-fill: #5362FF; --indigo-500: #6D79FF; --indigo-300: #B1B7FF; --indigo-100: #EAEFFF; --indigo-50: #F6F8FF;
@@ -20,10 +21,11 @@ svg { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; s
 .power-txt { font-size: 13px; font-weight: 700; color: #FFFFFF; }
 
 /* ---------- body ---------- */
-main { position: relative; display: flex; flex-direction: column; gap: 12px; padding: 12px 12px 16px; }
-.card { display: flex; flex-direction: column; padding: 6px 0 12px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface-card); box-shadow: var(--shadow); }
-h2 { margin: 0; padding: 10px 16px 4px; font-size: 12px; font-weight: 800; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
-.card > .btn.wide, .card > .hint, .card > .link, .card > .acct-form, .card > .paired, .card > .codebox, .card > #saved, .card > .kbd { margin: 8px 16px 0; width: auto; }
+main { position: relative; padding: 12px 12px 10px; }
+.card { display: flex; flex-direction: column; padding: 2px 0; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface-card); box-shadow: var(--shadow); }
+h2 { margin: 0; padding: 8px 16px 0; font-size: 12px; font-weight: 800; line-height: 16px; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); }
+.card > .btn.wide { margin: 2px 16px 8px; width: auto; }
+.card > .hint { margin: 0 16px 10px; }
 
 /* Top actions: Explain this page and Ask Linger, side by side */
 .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -39,13 +41,17 @@ h2 { margin: 0; padding: 10px 16px 4px; font-size: 12px; font-weight: 800; line-
 .act:disabled { opacity: .5; cursor: default; }
 .act:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
 
-/* Rows: icon, label, control */
-.row { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 16px; }
+/* Rows: icon, label, control. Compact (44px) and one line: the label alone says what it does. */
+.row { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 6px 16px; }
 .row + .row, .consent + .row { border-top: 1px solid var(--border-default); }
-.ico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 9px; background: var(--indigo-50); color: var(--indigo-700); }
+.ico svg { width: 16px; height: 16px; }
+.ico { flex: none; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; background: var(--indigo-50); color: var(--indigo-700); }
 .txt { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .txt b { font-size: 14px; font-weight: 700; line-height: 20px; color: var(--text-primary); }
 .txt small { font-size: 12px; font-weight: 500; line-height: 16px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.txt.line { flex-direction: row; align-items: baseline; gap: 6px; }
+.txt.line b { flex: none; }
+.txt.line small { min-width: 0; }
 
 /* Switch (design-system "Input / Switch" artwork) */
 .sw { cursor: pointer; }
@@ -58,14 +64,31 @@ h2 { margin: 0; padding: 10px 16px 4px; font-size: 12px; font-weight: 800; line-
 .sw:has(input:disabled) { cursor: default; }
 
 /* Selects */
-select { height: 34px; padding: 0 28px 0 10px; border: 1px solid var(--indigo-300); border-radius: 9px; background: var(--surface-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F2AA8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 14px; -webkit-appearance: none; appearance: none; color: var(--indigo-900); font: 700 13px/18px 'Figtree', system-ui, sans-serif; cursor: pointer; }
+select { height: 32px; padding: 0 28px 0 10px; border: 1px solid var(--indigo-300); border-radius: 9px; background: var(--surface-card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231F2AA8' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 8px center / 14px; -webkit-appearance: none; appearance: none; color: var(--indigo-900); font: 700 13px/18px 'Figtree', system-ui, sans-serif; cursor: pointer; }
 select:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
-.pick select { flex: none; max-width: 150px; }
+.pick select { flex: none; width: 140px; }
 
-/* "Show hard words ___": a sentence with a blank to fill */
-.fill { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; cursor: default; }
-.fill select { height: 30px; border-width: 0 0 2px; border-radius: 6px 6px 0 0; border-color: var(--indigo-500); background-color: var(--indigo-50); padding-left: 8px; }
-.kbd { margin: 2px 16px 0 60px !important; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+/* Saved words and Sync with phone: two pills that open their own screen */
+.pills { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.pill { display: flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 10px; border: 1px solid var(--border-default); border-radius: 9999px; background: var(--surface-card); box-shadow: var(--shadow); color: var(--indigo-900); font: 700 13px/16px 'Figtree', system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.pill svg { width: 16px; height: 16px; color: var(--indigo-700); }
+.pill:hover { background: var(--indigo-50); }
+.pill:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
+.pill .count { display: inline-grid; }
+
+/* Footer: keyboard shortcut and the site report link */
+.foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 4px; }
+.kbd { margin: 0; font-size: 12px; line-height: 16px; color: var(--text-muted); }
+.foot .link { font-size: 12px; }
+
+/* Second screens (Saved words, Sync with phone) */
+.home, .view { display: flex; flex-direction: column; gap: 10px; }
+.view-top { display: flex; align-items: center; gap: 8px; }
+.view-top h2 { padding: 0; font-size: 16px; line-height: 22px; letter-spacing: 0; text-transform: none; color: var(--text-primary); }
+.back { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--border-default); border-radius: 50%; background: var(--surface-card); color: var(--indigo-900); cursor: pointer; }
+.back:hover { background: var(--indigo-50); }
+.back:focus-visible { outline: 3px solid var(--indigo-600); outline-offset: 2px; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid var(--border-default); border-bottom-width: 2px; border-radius: 5px; background: var(--surface-soft); font: 700 11px/16px 'Figtree', system-ui, sans-serif; color: var(--text-secondary); text-align: center; }
 
 /* Buttons (design-system pill) */
@@ -85,7 +108,7 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid 
 .tmsg { text-align: center; }
 .askwhy { padding: 8px 12px; border-radius: 10px; background: #FFF6E0; color: #5B4A1F; }
 .blocked { margin: 0; padding: 10px 12px; border-radius: 12px; background: #FFE7DF; color: var(--bad); font-size: 13px; line-height: 18px; }
-.consent { display: flex; flex-direction: column; gap: 10px; margin: 0 12px 6px; padding: 12px; border-radius: 10px; background: var(--surface-soft); color: var(--text-secondary); font-size: 12px; line-height: 17px; }
+.consent { display: flex; flex-direction: column; gap: 10px; margin: 0 12px 8px; padding: 12px; border-radius: 10px; background: var(--surface-soft); color: var(--text-secondary); font-size: 12px; line-height: 17px; }
 .consent p { margin: 0; }
 .consent b { color: var(--indigo-900); }
 .consent-btns { display: flex; gap: 8px; justify-content: flex-end; }
@@ -111,7 +134,7 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid 
 /* Saved */
 .saved-h { display: flex; align-items: center; gap: 6px; }
 .count { display: inline-grid; place-items: center; min-width: 20px; height: 18px; padding: 0 6px; border-radius: 9999px; background: var(--indigo-100); color: var(--indigo-900); font-size: 11px; font-weight: 800; letter-spacing: 0; }
-#saved { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow-y: auto; }
+#saved { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 380px; overflow-y: auto; }
 #saved li { padding: 8px 12px; border-radius: 10px; background: var(--surface-soft); font-size: 13px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #saved li b { color: var(--indigo-900); }
 #saved li:not(.empty) { display: flex; align-items: center; gap: 8px; }
@@ -131,8 +154,7 @@ kbd { display: inline-block; min-width: 20px; padding: 0 5px; border: 1px solid 
 .blocked.pdf p { margin: 0; }
 .blocked.pdf b { color: var(--indigo-900); }
 .blocked.pdf .tip { text-align: center; color: var(--text-muted); font-weight: 600; }
-.read > .link { margin: 10px 16px 0; }
-.issue { display: flex; flex-direction: column; gap: 8px; margin: 8px 12px 0; padding: 12px; border-radius: 10px; background: var(--surface-soft); color: var(--text-secondary); font-size: 12px; line-height: 17px; }
+.issue { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--border-default); border-radius: 12px; background: var(--surface-card); color: var(--text-secondary); font-size: 12px; line-height: 17px; }
 .issue p { margin: 0; }
 .issue-lbl { font-weight: 700; color: var(--text-primary); }
 .issue textarea { width: 100%; resize: vertical; min-height: 60px; padding: 8px 10px; border: 1px solid #868B99; border-radius: 10px; background: #FFFFFF; color: var(--text-primary); font: 500 13px/18px 'Figtree', system-ui, sans-serif; }
