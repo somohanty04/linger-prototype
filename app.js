@@ -793,6 +793,10 @@
     S.shotView = 'text';
   }
   const ORIGIN_ICON = { camera: '📷', upload: '🖼️', share: '📤', paste: '📋' };
+  // Under the Photo / Paste text switch: one button that opens every kept scan (instead of listing them on the page).
+  const prevScansBtn = (n) => `<button type="button" class="lh-prev" data-action="scans-open" aria-haspopup="dialog">
+      <span class="lh-prev-ic" aria-hidden="true">${ICO.doc}</span><span class="lh-prev-t">Previous scans</span><span class="lh-prev-n">${n}</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>`;
   const scanRow = (x, del) => `<li class="scan-row"><button type="button" class="scan-open" data-action="scan-open" data-v="${esc(x.id)}"><span class="scan-ic" aria-hidden="true">${ORIGIN_ICON[x.origin] || '📄'}</span>
       <span class="scan-txt"><strong>${esc(x.title || scanTitle(x.text))}</strong><span class="small">${esc(ORIGIN_LABEL[x.origin] || 'Scan')}${x.pages > 1 ? ` · ${x.pages} pages` : ''} · ${ago(x.at)}</span></span><span class="go" aria-hidden="true">›</span></button>
       ${del ? `<button type="button" class="lh-x" data-action="scan-del" data-v="${esc(x.id)}" aria-label="Delete this scan">✕</button>` : ''}</li>`;
@@ -802,10 +806,10 @@
     const list = q ? all.filter((x) => (x.title + ' ' + x.text).toLowerCase().includes(q)) : all;
     return `<div class="sheet scans-sheet"><button type="button" class="scrim" aria-label="Close past scans" data-action="scans-close"></button>
       <div class="panel" role="dialog" aria-labelledby="scansH"><div class="grab"></div>
-        <div class="ask-head"><span class="ask-ht"><strong id="scansH">Past scans</strong><span class="small">${all.length ? `${all.length} kept on this phone` : 'Nothing kept yet'}</span></span><button type="button" class="ask-x" data-action="scans-close" aria-label="Close">✕</button></div>
+        <div class="ask-head"><span class="ask-ht"><strong id="scansH">Previous scans</strong><span class="small">${all.length ? `${all.length} kept on this phone` : 'Nothing kept yet'}</span></span><button type="button" class="ask-x" data-action="scans-close" aria-label="Close">✕</button></div>
         ${all.length > 4 ? `<label class="search scans-search"><input id="scanQ" type="search" placeholder="Search your scans" value="${esc(S.scanQ || '')}" aria-label="Search your scans" autocomplete="off"></label>` : ''}
         ${list.length ? `<ul class="scan-list">${list.map((x) => scanRow(x, true)).join('')}</ul>` : `<p class="small scans-none">${all.length ? 'No scan matches.' : keepScans() ? 'Scans you take or paste show up here, so you can open them again.' : 'Keeping scans is off. Turn it on in Settings → Privacy.'}</p>`}
-        ${all.length ? '<button type="button" class="link-btn scans-clear" data-action="scans-clear">Delete all past scans</button>' : ''}
+        ${all.length ? '<button type="button" class="link-btn scans-clear" data-action="scans-clear">Delete all previous scans</button>' : ''}
       </div></div>`;
   }
   const ago = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + (Math.round(m / 60) === 1 ? ' hour ago' : ' hours ago') : Math.round(m / 1440) === 1 ? 'yesterday' : Math.round(m / 1440) + ' days ago'; };
@@ -1389,7 +1393,7 @@
         <p class="set-label">Your progress</p>
         ${progressBlock(st)}
         <p class="set-label">Learning</p>
-        ${menuList([...learn, ['', ICO.globe, 'My languages', esc(S.langs.length ? langsLabel() + ' + English' : 'Simple English'), 'data-action="lang-open"'], ['', ICO.doc, 'Past scans', (() => { const n = scans().length; return n ? `${n} kept on this phone` : 'Open your scans again'; })(), 'data-action="scans-open"'], ['', ICO.check, 'English check', S.prefs.test ? `Last result: about ${esc(S.prefs.test.cefr || '')}` : 'A 2-minute check to find your level', 'data-action="level-test"']], 'prof-sec')}
+        ${menuList([...learn, ['', ICO.globe, 'My languages', esc(S.langs.length ? langsLabel() + ' + English' : 'Simple English'), 'data-action="lang-open"'], ['', ICO.doc, 'Previous scans', (() => { const n = scans().length; return n ? `${n} kept on this phone` : 'Open your scans again'; })(), 'data-action="scans-open"'], ['', ICO.check, 'English check', S.prefs.test ? `Last result: about ${esc(S.prefs.test.cefr || '')}` : 'A 2-minute check to find your level', 'data-action="level-test"']], 'prof-sec')}
         <p class="set-label">Account and devices</p>
         ${menuList(devices, 'prof-sec')}
         <p class="set-label">App</p>
@@ -1679,6 +1683,7 @@
           <textarea id="pasteText" class="lh-paste" placeholder="Paste a letter, email or message here" aria-label="Text to explain">${esc(S.pasteDraft)}</textarea>
           ${clip ? `<button type="button" class="lh-pastebtn" data-action="paste-clip" ${S.pasteDraft ? 'hidden' : ''}>Paste</button>` : ''}
         </div>`;
+      if (!S.addPage && scans().length) card = prevScansBtn(scans().length) + card;
       cta = `<button type="button" class="btn primary lh-cta" id="pasteGo" data-action="paste-go" ${S.pasteDraft.trim() ? '' : 'disabled'}>${sparkIcon}Explain this text</button>`;
     } else {
       const live = sc.status === 'live', corners = [['k1', 'top left'], ['k2', 'top right'], ['k3', 'bottom left'], ['k4', 'bottom right']].map(([c, n]) => `<i class="k ${c}" data-k="${c}" role="slider" tabindex="0" aria-label="Drag the ${n} corner to fit your text" aria-valuetext="${n}"></i>`).join('');
@@ -1695,8 +1700,7 @@
       const recent = !live && !err && !S.addPage ? scans() : [];
       let busy = null; try { busy = Number(localStorage.getItem(SCAN_BUSY) || 0); } catch {}
       const resume = busy && Date.now() - busy < 86400000 && S.scan.status !== 'reading' ? `<div class="lh-resume" role="status"><span><strong>Your last scan didn’t finish</strong><span class="small">The app closed while Linger was reading it.</span></span><button type="button" class="link-btn" data-action="resume-dismiss">OK</button></div>`
-        : recent.length ? `<section class="lh-recent" aria-labelledby="recentH"><div class="lh-recent-h"><strong id="recentH">Recent scans</strong>${recent.length > 2 ? `<button type="button" class="link-btn" data-action="scans-open">See all ${recent.length}</button>` : ''}</div>
-            <ul class="scan-list">${recent.slice(0, 2).map((x) => scanRow(x, false)).join('')}</ul></section>` : '';
+        : recent.length ? prevScansBtn(recent.length) : '';
       card = `${resume}<div class="lh-card">
           ${live ? '<video id="cam" playsinline muted autoplay></video>' : inside || '<div class="lh-empty"><p>Take a photo of a letter, sign or bill, or upload one from your phone. Linger reads it, explains the hard words, and answers your questions about it.</p></div>'}${S.addPage && !err ? '<button type="button" class="link-btn lh-cancel-page" data-action="add-page-cancel">Cancel adding a page</button>' : ''}
           ${inside ? '' : `<div class="lh-frame${S.frame ? ' moved' : ''}" id="camFrame"${frameStyle()}>${corners}</div>`}
@@ -3618,7 +3622,7 @@
     'demo-start': () => { demoStart(); },
     'demo-later': () => { S.demoOffer = false; showToast('Find the quick demo anytime in Settings'); },
     'scans-close': () => { S.scansOpen = false; },
-    'scans-clear': () => { if (!window.confirm(uiT('Delete all past scans from this phone? This can’t be undone.'))) return; saveScans([]); if (S.scan.status === 'done') S.scan.noKeep = true; S.scansOpen = false; showToast('Past scans deleted'); },
+    'scans-clear': () => { if (!window.confirm(uiT('Delete all previous scans from this phone? This can’t be undone.'))) return; saveScans([]); if (S.scan.status === 'done') S.scan.noKeep = true; S.scansOpen = false; showToast('Past scans deleted'); },
     // Take another scan: straight back to the camera (no new permission prompt when it's still open).
     'scan-again': () => { stopSpeaking(); lensExpand(false); S.pending = null; S.sheet = null; S.explain = false; S.askOpen = false; S.textTr = false; S.addPage = null; S.pasteDraft = '';
       S.lensMode = 'scan'; S.scan = { status: 'idle', progress: 0, img: null, msg: '', conf: 0, origin: 'camera' }; backToCamera(); if (S.scan.status !== 'live') startCamera(); },
