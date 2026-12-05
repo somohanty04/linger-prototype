@@ -2024,3 +2024,29 @@ html[data-theme="dark"] .demo-text b { color: #B1B7FF; }
 html[data-theme="dark"] .demo-dots i { background: #343A52; }
 html[data-theme="dark"] .demo-dots i.on { background: #6D79FF; }
 @media (prefers-reduced-motion: reduce) { .demo-ring, .demo-bubble, .demo-cheer span { animation: none; } .demo-bubble, .demo-ring { transition: none; } }
+
+/* ---------- The scan in the reader's language: each sentence translated, the English (tappable) under it ---------- */
+.lh-text.lh-bi { display: flex; flex-direction: column; gap: 14px; }
+.lh-pair { display: flex; flex-direction: column; gap: 4px; }
+.lh-trs { margin: 0; font-size: calc(18px * var(--ts, 1)); line-height: 1.45; font-weight: 600; color: var(--ink); }
+.lh-ens { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; row-gap: 2px; font-size: calc(14px * var(--ts, 1)); line-height: calc(24px * var(--ts, 1)); font-weight: 500; color: var(--muted); }
+.lh-ens.solo { font-size: calc(17px * var(--ts, 1)); line-height: calc(30px * var(--ts, 1)); color: var(--ink-2); }
+.lh-ens .tok.hard { padding: 0 5px; }
+.lh-trph { height: 22px; }
+.lh-trph i { display: block; height: 14px; margin-top: 4px; width: 85%; border-radius: 7px; background: linear-gradient(90deg, var(--indigo-50), var(--indigo-100), var(--indigo-50)); background-size: 200% 100%; animation: lh-shimmer 1.2s linear infinite; }
+@keyframes lh-shimmer { to { background-position: -200% 0; } }
+.lh-shot-tr { margin-top: 12px; }
+.lh-trask { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; margin: 4px 0 12px; padding: 14px 16px; border-radius: 14px; background: var(--indigo-50); border: 1px solid var(--indigo-100); font-size: calc(14px * var(--ts, 1)); line-height: 1.45; color: var(--ink-2); }
+.lh-trask .small-btn { align-self: flex-start; }
+.points.sum-points li .tr-line.sum-en { display: block; color: var(--muted) !important; font-weight: 500 !important; margin-top: 4px; font-size: calc(13px * var(--ts, 1)); font-weight: 500; color: var(--muted); }
+html[data-theme="dark"] .lh-trask { background: #1E2236; border-color: #2E3450; }
+@media (prefers-reduced-motion: reduce) { .lh-trph i { animation: none; } }
+
+/* ---------- "Translating into Español… 42%" ---------- */
+.tr-prog { position: fixed; z-index: 2147482000; left: 0; right: 0; margin: 0 auto; bottom: calc(92px + env(safe-area-inset-bottom, 0px)); width: min(300px, calc(100vw - 32px)); display: flex; flex-direction: column; gap: 7px; padding: 10px 14px 11px; border-radius: 14px; background: #FFFFFF; color: var(--ink); box-shadow: 0 8px 26px rgba(16, 20, 60, 0.25); font: 700 calc(13px * var(--ts, 1))/1.3 var(--font); pointer-events: none; animation: up 0.25s ease-out; }
+.tr-prog-bar { display: block; height: 6px; border-radius: 99px; background: var(--indigo-100); overflow: hidden; }
+.tr-prog-bar i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--indigo-fill), #44C9E6); transition: width 0.3s ease-out; }
+html[data-theme="dark"] .tr-prog { background: #1E2230; color: #F2F3F8; }
+html[data-theme="dark"] .tr-prog-bar { background: #2E3450; }
+.lh-rm .lh-trfirst { display: block; margin: 0; font-size: calc(15px * var(--ts, 1)); font-weight: 600; color: var(--ink); }
+.lh-rm .lh-listen { display: block; margin-top: 2px; font-size: calc(12.5px * var(--ts, 1)); color: var(--muted); }

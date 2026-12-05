@@ -1061,7 +1061,8 @@
     return `<div class="tr-box"><div class="label">In ${esc(L.own)}</div>${body}</div>`;
   }
   // ---------- the whole app in the reader's language ----------
-  // Once they pick a language, every heading, button, popup, message and label is shown in it. What Linger teaches stays
+  // Once they pick a language, every heading, button, popup, message and label is shown in it. The scan, its summary and
+  // the chat follow too (sentGroups and ctGet). The English word itself stays
   // in English: the word, how to say it, its meanings and easier words, example sentences, the text they scanned and the
   // words in games (the word card's language buttons still show meanings in their language).
   // Translations come from the phone's own translator when it has one, otherwise from Linger's server. Only the app's
@@ -1109,13 +1110,46 @@
   // Dates on screen use the phone's own wording for their language (no translating needed).
   const dateLoc = () => { if (!S.lang) return 'en-US'; try { return Intl.DateTimeFormat.supportedLocalesOf([S.lang]).length ? S.lang : 'en-US'; } catch { return 'en-US'; } };
   const dayLetters = () => [...Array(7)].map((_, i) => new Date(2024, 0, 7 + i).toLocaleDateString(dateLoc(), { weekday: 'narrow' })); // 7 Jan 2024 was a Sunday
+  // ---------- "Translating into Español… 42%": one bar for everything being translated (interface, scan, chat) ----------
+  // Each string counts once from when it's queued until its answer (or failure) comes back. The bar only shows when the
+  // work takes longer than a moment, and sits outside the redraws (its own element), so it never flickers.
+  const TP = { total: 0, done: 0, pend: new Set(), el: null, t: 0, hide: 0, lang: '' };
+  function tpAdd(key, L) { if (TP.pend.has(key)) return; TP.pend.add(key); TP.total++; if (L && L !== 'en') TP.lang = L; tpLater(); }
+  function tpDone(key) { if (!TP.pend.delete(key)) return; TP.done++; tpLater(); }
+  function tpLater() { if (!TP.t) TP.t = setTimeout(tpDraw, TP.el ? 60 : 450); }
+  function tpDraw() {
+    TP.t = 0;
+    if (!TP.pend.size) { // all done: show 100% for a moment, then go
+      if (TP.el) { tpSet(100); clearTimeout(TP.hide); TP.hide = setTimeout(() => { if (TP.pend.size) return; if (TP.el) { TP.el.remove(); TP.el = null; } }, 500); }
+      TP.total = 0; TP.done = 0; return;
+    }
+    clearTimeout(TP.hide);
+    if (!TP.el) {
+      TP.el = document.createElement('div'); TP.el.className = 'tr-prog'; TP.el.setAttribute('role', 'status');
+      TP.el.innerHTML = '<span class="tr-prog-t" translate="no"></span><span class="tr-prog-bar" aria-hidden="true"><i></i></span>';
+      document.body.append(TP.el);
+    }
+    TP.real = Math.min(99, Math.floor((TP.done / Math.max(1, TP.total)) * 100));
+    TP.shown = Math.max(TP.shown || 0, TP.real); tpSet(Math.floor(TP.shown));
+    // While answers are on their way, inch forward (never past most of what's left), so it never looks stuck.
+    if (!TP.creep) TP.creep = setInterval(() => {
+      if (!TP.el || !TP.pend.size) { clearInterval(TP.creep); TP.creep = 0; TP.shown = 0; return; }
+      const cap = TP.real + (99 - TP.real) * 0.8;
+      TP.shown = Math.max(TP.real, TP.shown + Math.max(0.3, (cap - TP.shown) * 0.05)); TP.shown = Math.min(TP.shown, cap); tpSet(Math.floor(TP.shown));
+    }, 200);
+  }
+  function tpSet(pct) {
+    const L = langOf(TP.lang || S.lang), d = L ? uiDict(L.code) : {}, w = 'Translating into';
+    TP.el.querySelector('.tr-prog-t').textContent = `${(d[w] || w)} ${L ? L.own : ''}… ${pct}%`;
+    TP.el.querySelector('i').style.width = pct + '%';
+  }
   const uiQ = new Map(); // language → strings waiting to be translated
   const uiTried = new Map(); // `${language}|${string}` → when it last failed (tried again after a minute)
   let uiTimer = 0, uiBusy = false;
   function uiWant(k, l) {
     const t = uiTried.get(l + '|' + k); if (t && Date.now() - t < 60000) return;
     if (!uiQ.has(l)) uiQ.set(l, new Set());
-    uiQ.get(l).add(k);
+    uiQ.get(l).add(k); tpAdd('u|' + l + '|' + k, l);
     if (!uiTimer && !uiBusy) uiTimer = setTimeout(uiFlush, 30);
   }
   async function uiFetch(texts, l) {
@@ -1147,24 +1181,29 @@
     const jobs = [];
     for (const [l, set] of uiQ) {
       let batch = [], n = 0;
-      for (const k of set) { if (batch.length && (batch.length >= 40 || n + k.length > 4800)) { jobs.push([l, batch]); batch = []; n = 0; } batch.push(k); n += k.length; }
+      // Small batches, many at once: each answer is short, so the screen fills in quickly instead of all at the end.
+      for (const k of set) { if (batch.length && (batch.length >= 14 || n + k.length > 1600)) { jobs.push([l, batch]); batch = []; n = 0; } batch.push(k); n += k.length; }
       if (batch.length) jobs.push([l, batch]);
       set.clear();
     }
     uiQ.clear();
     let dirty = false;
-    const show = () => { if (!dirty) return; dirty = false; uiRefresh(); };
-    const early = setTimeout(show, 2500);
+    let showT = 0;
+    const show = () => { clearTimeout(showT); showT = 0; if (!dirty) return; dirty = false; uiRefresh(); };
+    const soon = () => { if (!showT) showT = setTimeout(show, 250); }; // put each batch on screen as it arrives
     const run = async ([l, batch]) => {
-      const out = await uiFetch(batch, l), d = uiDict(l);
+      let out = null; try { out = await uiFetch(batch, l); } catch {}
+      const d = uiDict(l);
       let got = false;
-      batch.forEach((k, i) => { const v = out && typeof out[i] === 'string' ? out[i].trim() : ''; if (v) { d[k] = v; got = true; } else uiTried.set(l + '|' + k, Date.now()); });
-      if (got) { uiSave(l); if (l === S.lang) dirty = true; }
+      batch.forEach((k, i) => { const v = out && typeof out[i] === 'string' ? out[i].trim() : ''; if (v) { d[k] = v; got = true; } else uiTried.set(l + '|' + k, Date.now()); tpDone('u|' + l + '|' + k); });
+      if (got) { uiSave(l); if (l === S.lang) { dirty = true; soon(); } }
     };
     try {
-      for (let i = 0; i < jobs.length; i += 4) await Promise.all(jobs.slice(i, i + 4).map(run));
+      let next = 0;
+      const worker = async () => { while (next < jobs.length) await run(jobs[next++]); };
+      await Promise.all(Array.from({ length: Math.min(6, jobs.length) }, worker));
     } finally {
-      clearTimeout(early); show();
+      show();
       uiBusy = false;
       if ([...uiQ.values()].some((x) => x.size)) uiTimer = setTimeout(uiFlush, 30);
     }
@@ -1585,7 +1624,7 @@
       const boxes = sc.img && sc.boxes && sc.boxes.length === tokens().length ? sc.boxes : null;
       // Views: List (the hard words, one per row, filling the sheet) and the whole thing (the photo, or the text).
       const view = S.shotView === 'list' ? 'list' : S.shotView === 'picture' && boxes ? 'picture' : 'text', picture = view === 'picture';
-      const toks = tokens().map((raw, i) => {
+      const tokList = tokens().map((raw, i) => {
         if (!raw) return '';
         const k = keyOf(raw);
         const hard = S.autoHard && k && isHard(k) && !learned(k); // "Mark hard words" in Settings
@@ -1594,11 +1633,22 @@
         // On the photo: a see-through button over the word itself, a little bigger than the word so it's easy to hit.
         const b = boxes[i], px = Math.min(0.8, b.h * 0.25), py = b.h * 0.3;
         return `<button type="button" class="${cls} hot" data-action="word" data-i="${i}" style="--d:${Math.round(b.y * 6)};left:${(b.x - px).toFixed(2)}%;top:${(b.y - py).toFixed(2)}%;width:${(b.w + 2 * px).toFixed(2)}%;height:${(b.h + 2 * py).toFixed(2)}%">${esc(raw)}</button>`;
-      }).join('');
+      });
+      const toks = tokList.join('');
+      // With a language picked, the scan itself is shown in it too: each sentence in their language, with the English
+      // right under it (still tappable, since that's what Linger teaches). The photo gets the whole text under it.
+      const trL = S.lang && !(sc.notEnglish && S.textTr) ? S.lang : '';
+      const groups = trL && view !== 'list' ? sentGroups() : [];
+      const sentTr = groups.map((ix) => ctGet(ix.map((i) => tokens()[i]).join(' '), trL));
+      const ask = trL && view !== 'list' && trNeedsOK(trL) ? trAskNote(trL) : '';
+      const biText = () => `<div class="lh-text lh-bi">${groups.map((ix, g) => { const r = sentTr[g];
+        return `<div class="lh-pair">${r.lang ? `<p class="lh-trs" ${langAttrs(r.lang)}>${esc(r.t)}</p>` : r.wait ? '<p class="lh-trs lh-trph" aria-hidden="true"><i></i></p>' : ''}<p class="lh-ens${r.lang || r.wait ? '' : ' solo'}">${ix.map((i) => tokList[i]).join('')}</p></div>`; }).join('')}</div>`;
+      const shotTr = () => (sentTr.some((r) => r.lang || r.wait) ? `<div class="lh-trtext lh-shot-tr">${sentTr.some((r) => r.wait) ? '<div class="small">Translating…</div>' : ''}<p ${langAttrs(trL)}>${sentTr.map((r) => (r.lang ? esc(r.t) : '')).join(' ')}</p></div>` : '');
       // The list: each hard word once, in the order it appears, with a short plain meaning. Tap a row for the full card.
       const hardKeys = view === 'list' ? [...new Set(tokens().map(keyOf))].filter((k) => k && isHard(k) && !learned(k)).slice(0, 30) : [];
       hardKeys.forEach((k) => makeEntry(k, TEXTS.camera, SCAN_PLACE));
       const trm = view === 'list' && S.lang ? listTr(hardKeys) : null; // with a language picked: every meaning in it too, in one request
+      const askList = view === 'list' && S.lang && hardKeys.length && trNeedsOK() ? trAskNote(S.lang) : '';
       const rows = hardKeys.map((k) => wordRow(k, active, trm && trm[k])).join('');
       const notice = sc.notEnglish ? `<div class="lh-notice" role="note"><strong>This may not be English</strong><span>Linger reads printed English. Handwriting and other languages often come out wrong.</span><span class="lh-acts">${S.lang ? `<button type="button" class="link-btn" data-action="text-tr">${S.textTr ? 'Hide the translation' : 'Translate it into ' + esc(langOf(S.lang).own)}</button>` : '<button type="button" class="link-btn" data-action="lang-open">Pick your language to translate it</button>'}${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</span></div>` : '';
       const important = isImportant(TEXTS.camera) ? importantCard(SUMMARY.camera && SUMMARY.camera.dates) : '';
@@ -1609,14 +1659,14 @@
       card = view === 'list' ? `<div class="lh-card lh-result lh-listview">
           ${head}
           <p class="lh-tip">${hardKeys.length ? `${hardKeys.length} word${hardKeys.length === 1 ? '' : 's'} that may be new to you. Tap a word to see what it means here, or <b>Save</b> to keep it.` : ''}</p>
-          ${notice}
+          ${notice}${askList}
           ${hardKeys.length ? `<ul class="lh-list">${rows}</ul>` : `<div class="lh-none"><strong>No hard words found</strong><span>Switch to Text to tap any word.</span></div>`}
           ${important}${warn}${more}
         </div>` : `<div class="lh-card lh-result">
           ${head}
-          ${S.textTr && S.lang && sc.notEnglish ? '' : '<p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>'}
-          ${notice}
-          ${S.textTr && S.lang && sc.notEnglish ? textTrBox() : picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>` : `<div class="lh-text">${toks}</div>`}
+          ${S.textTr && S.lang && sc.notEnglish ? '' : trL && !picture ? '<p class="lh-tip">Your scan in your language, with the English under each sentence. Tap an English word for its meaning.</p>' : '<p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>'}
+          ${notice}${ask}
+          ${S.textTr && S.lang && sc.notEnglish ? textTrBox() : picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>${trL ? shotTr() : ''}` : trL ? biText() : `<div class="lh-text">${toks}</div>`}
           ${important}${warn}${more}
         </div>`;
       // Ask Linger (the chat, with the same logo as the Chrome extension's button) leads; Summary is the quick overview.
@@ -2005,7 +2055,7 @@
   // One word in a list (Lens results, search): the word as a chip and a short meaning (tap for the full card), then Save.
   function wordRow(k, active, tr) {
     const e = D[k], wait = !!e.pending || e.meaning === 'Looking up…', miss = !wait && (!!e.lookFail || /^Not in the dictionary/.test(e.meaning));
-    return `<li class="lh-li${S.seenToks.has(k) ? ' seen' : ''}${active === k ? ' on' : ''}"><button type="button" class="lh-row" data-action="open" data-k="${esc(k)}"><span class="lh-rw">${esc(cap(e.word))}</span><span class="lh-rm${wait || miss ? ' wait' : ''}">${esc(wait ? 'Looking up…' : shortMeaning(e.meaning))}${tr ? `<span class="lh-listtr" ${langAttrs(S.lang)}>${esc(tr)}</span>` : ''}</span></button>${miss ? '' : saveBtn(k)}</li>`;
+    return `<li class="lh-li${S.seenToks.has(k) ? ' seen' : ''}${active === k ? ' on' : ''}"><button type="button" class="lh-row" data-action="open" data-k="${esc(k)}"><span class="lh-rw">${esc(cap(e.word))}</span><span class="lh-rm${wait || miss ? ' wait' : ''}">${tr ? `<span class="lh-listtr lh-trfirst" ${langAttrs(S.lang)}>${esc(tr)}</span><span class="lh-listen" lang="en">${esc(shortMeaning(e.meaning))}</span>` : esc(wait ? 'Looking up…' : shortMeaning(e.meaning))}</span></button>${miss ? '' : saveBtn(k)}</li>`;
   }
   const locateIcon = '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="#FFFFFF"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>';
   // Local: a simple city skyline along the bottom of the header (one drawing for every city).
@@ -2574,6 +2624,19 @@
 
   // The whole Lens text in the reader's language (one request for all the sentences).
   const TTR = new Map();
+  // The scan's words, grouped into sentences (indexes into tokens()).
+  function sentGroups() {
+    const t = tokens(), out = []; let cur = [];
+    t.forEach((raw, i) => {
+      if (!raw) return;
+      cur.push(i);
+      if (/[.!?]["'”’)\]]*$/.test(raw) && !/^(Mr|Mrs|Ms|Dr|St|No|vs|etc|Jr|Sr|Inc|Co|e\.g|i\.e)\.$/i.test(raw) && raw.length > 1) { out.push(cur); cur = []; }
+    });
+    if (cur.length) out.push(cur);
+    return out;
+  }
+  // Asked once, on the scan, when this phone can't translate by itself.
+  const trAskNote = (L) => `<div class="lh-trask" role="note"><span>To show this in <b>${esc(langOf(L).own)}</b>, Linger sends the text to its server to translate (with Claude, an AI by Anthropic). Pictures are never sent.</span><button type="button" class="btn primary small-btn" data-action="tr-allow">Translate it</button></div>`;
   function textTrBox() {
     const L = S.lang, sents = sentencesOf(TEXTS[S.source]).slice(0, 40), key = L + '|' + sents.join('|');
     if (!TTR.has(key)) {
@@ -2608,22 +2671,44 @@
     });
     const todo = [...new Set(need)];
     if (todo.length) {
-      todo.forEach((m) => LTR.set(L + '|' + m, ''));
-      trMany(todo, L).then((t) => { todo.forEach((m, i) => LTR.set(L + '|' + m, (t && t[i]) || null)); render(); });
+      todo.forEach((m) => { LTR.set(L + '|' + m, ''); tpAdd('l|' + L + '|' + m, L); });
+      trMany(todo, L).then((t) => { todo.forEach((m, i) => { LTR.set(L + '|' + m, (t && t[i]) || null); tpDone('l|' + L + '|' + m); }); render(); });
     }
     return out;
   }
   // Several strings into one language in a single request: the phone's own translator if it has one, else Linger's server.
+  // Long lists go in small pieces at the same time (faster, and the server takes at most 40 strings / 5000 characters).
   async function trMany(texts, L, from = 'en') {
     if (!texts.length) return [];
-    if (from === 'en') { const dev = await deviceTranslator(L); if (dev) { try { return await Promise.all(texts.map((x) => within(dev.translate(x), 4000))); } catch { onDevice.set(L, null); } } }
+    if (from === 'en') { const dev = await deviceTranslator(L); if (dev) { try { return await Promise.all(texts.map((x) => within(dev.translate(x), 6000))); } catch { onDevice.set(L, null); } } }
     if (!aiOK()) return null;
-    try {
-      const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Linger-Id': lingerId },
-        body: JSON.stringify({ mode: 'translate-many', texts, lang: L, langName: (langOf(L) || { name: 'English' }).name, from }) });
-      const j = r.ok ? await r.json() : null;
-      return j && Array.isArray(j.translations) && j.translations.length === texts.length ? j.translations : null;
-    } catch { return null; }
+    const parts = []; let cur = [], n = 0;
+    texts.forEach((x, i) => { const len = Math.min(600, String(x).length); if (cur.length && (cur.length >= 12 || n + len > 1500)) { parts.push(cur); cur = []; n = 0; } cur.push(i); n += len; });
+    if (cur.length) parts.push(cur);
+    const out = Array(texts.length).fill(null);
+    const one = async (ix) => {
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const r = await fetch(AI_URL, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Linger-Id': lingerId },
+            body: JSON.stringify({ mode: 'translate-many', texts: ix.map((i) => texts[i]), lang: L, langName: (langOf(L) || { name: 'English' }).name, from }) });
+          const j = r.ok ? await r.json() : null;
+          if (j && Array.isArray(j.translations) && j.translations.length === ix.length) { ix.forEach((i, k) => { out[i] = j.translations[k]; }); return; }
+          if (r.status !== 429 && r.status < 500) return;
+        } catch {}
+      }
+    };
+    let next = 0;
+    await Promise.all(Array.from({ length: Math.min(6, parts.length) }, async () => { while (next < parts.length) await one(parts[next++]); }));
+    return out.some((x) => x) ? out : null;
+  }
+  // Scan text, summaries, meanings and chat need Linger's server on a phone without its own translator, and that only
+  // with consent (AI explanations). The interface itself never needs it.
+  const trNeedsOK = (L = S.lang) => !!L && !aiOK() && !onDevice.get(L);
+  function trAllow() {
+    setAiConsent('yes'); S.trAsk = false;
+    [CT, LTR, CTR].forEach((m) => m.forEach((v, k) => { if (v === null) m.delete(k); }));
+    TR.forEach((v, k) => { if (v.status === 'fail') TR.delete(k); });
+    TTR.forEach((v, k) => { if (v.status !== 'ok') TTR.delete(k); });
   }
 
   // Press and drag across words (on the text or the picture) to explain a phrase. With a mouse the drag starts right
@@ -2701,7 +2786,7 @@
     if (v === undefined) {
       const key = (ui ? 'u:' : 'c:') + L;
       if (!ctNeed.has(key)) ctNeed.set(key, new Set());
-      ctNeed.get(key).add(t);
+      ctNeed.get(key).add(t); tpAdd('c|' + L + '|' + t, L);
       if (!ctTimer) ctTimer = setTimeout(ctFlush, 0);
     }
     return { t: text, lang: '', wait: v !== null };
@@ -2713,10 +2798,10 @@
       texts.forEach((x) => CT.set(L + '|' + x, ''));
       (ui ? uiFetch(texts, L) : trMany(texts, L)).then((out) => {
         const d = uiDict(L);
-        texts.forEach((x, i) => { const v = (out && typeof out[i] === 'string' && out[i].trim()) || null; CT.set(L + '|' + x, v); if (ui && v) d[x] = v; });
+        texts.forEach((x, i) => { const v = (out && typeof out[i] === 'string' && out[i].trim()) || null; CT.set(L + '|' + x, v); if (ui && v) d[x] = v; tpDone('c|' + L + '|' + x); });
         if (ui) uiSave(L);
         render();
-      }, () => { texts.forEach((x) => CT.set(L + '|' + x, null)); render(); });
+      }, () => { texts.forEach((x) => { CT.set(L + '|' + x, null); tpDone('c|' + L + '|' + x); }); render(); });
     });
     ctNeed.clear();
   }
@@ -2816,11 +2901,11 @@
   }
   const askGrow = (t) => { t.style.height = 'auto'; t.style.height = Math.min(110, t.scrollHeight) + 'px'; };
   const askScroll = () => requestAnimationFrame(() => { const l = document.getElementById('askLog'); if (l) l.scrollTop = l.scrollHeight; });
-  async function askSend(question) {
+  async function askSend(question, qLang) {
     const a = askChat(), q = String(question || '').replace(/\s+/g, ' ').trim().slice(0, 500);
     if (!q || a.busy || !aiOK()) return;
     const history = a.hist.slice(-8).map(({ q: hq, a: ha }) => ({ q: hq, a: ha }));
-    a.hist.push({ q, a: '', lang: S.lang || '' }); a.busy = true; a.err = ''; a.draft = '';
+    a.hist.push({ q, a: '', lang: S.lang || '', qLang: qLang == null ? S.lang || '' : qLang }); a.busy = true; a.err = ''; a.draft = '';
     render(); askScroll();
     let answer = '', err = '';
     try {
@@ -2851,12 +2936,12 @@
     };
     const attrs = (c) => (c ? langAttrs(c) : 'lang="en"');
     const out = hist.map((h) => {
-      const from = h.lang || '', q = get(h.q, from), a = get(h.a, from);
+      const from = h.lang || '', q = get(h.q, h.qLang == null ? from : h.qLang), a = get(h.a, from);
       return { q: q.t, a: a.t, wait: !!h.a && !!(q.wait || a.wait), qAttrs: attrs(q.lang), aAttrs: attrs(a.lang) };
     });
     need.forEach((texts, from) => {
-      texts.forEach((x) => CTR.set(to + '|' + from + '|' + x, ''));
-      trMany(texts, to || 'en', from || 'en').then((t) => { texts.forEach((x, i) => CTR.set(to + '|' + from + '|' + x, (t && t[i]) || null)); render(); });
+      texts.forEach((x) => { CTR.set(to + '|' + from + '|' + x, ''); tpAdd('h|' + to + '|' + x, to); });
+      trMany(texts, to || 'en', from || 'en').then((t) => { texts.forEach((x, i) => { CTR.set(to + '|' + from + '|' + x, (t && t[i]) || null); tpDone('h|' + to + '|' + x); }); render(); });
     });
     return out;
   }
@@ -3085,11 +3170,13 @@
       const on = S.speaking === 'summary';
       html += `<div class="sheet"><button type="button" class="scrim" aria-label="Close summary" data-action="close"></button>
         <div class="panel" role="dialog" aria-label="${esc(s.title)}"><div class="grab"></div>
-          <div class="item-head" style="align-items: flex-start"><div class="sum-title">${esc(s.title)}</div>
+          <div class="item-head" style="align-items: flex-start"><div class="sum-title">${S.lang ? cT(s.title, S.lang, true) : esc(s.title)}</div>
             <button type="button" class="speak ${on ? 'on' : ''}" data-action="speak-summary" aria-label="${on ? 'Stop reading' : 'Read summary aloud'}" ${canSpeak ? '' : 'disabled'}>${speaker}</button></div>
-          <ul class="points sum-points">${s.points.map(([ic, t], pi) => { const x = tr(t.replace(/<[^>]+>/g, '')); return `<li style="--i:${pi}"><span class="pi" aria-hidden="true"></span><span>${t}${x ? `<span class="tr-line" ${langAttrs()}>${x.status === 'ok' ? esc(x.t) : x.status === 'wait' ? 'Translating…' : ''}</span>` : ''}</span></li>`; }).join('')}</ul>
-          ${S.lang ? `<div class="small">Also in ${esc(langLabel())}. <button type="button" class="link-btn" data-action="lang-open">Change</button></div>` : ''}
-          ${s.dates.length ? `<div style="display: flex; flex-direction: column; gap: 6px"><div class="label" style="color: var(--muted)">Key dates</div><div class="dates" style="--n:${s.points.length}">${s.dates.map((d, di) => `<span class="date" style="--i:${di}">${/^\s*\$/.test(d) ? '' : calIcon}${esc(d)}</span>`).join('')}</div></div>` : ''}
+          ${S.lang && trNeedsOK() ? trAskNote(S.lang) : ''}
+          <ul class="points sum-points">${s.points.map(([ic, t], pi) => { const r = S.lang ? ctGet(t.replace(/<[^>]+>/g, ''), S.lang) : null;
+            // In their language first, the English under it (small); just the English when it can't be translated.
+            return `<li style="--i:${pi}"><span class="pi" aria-hidden="true"></span><span>${r && r.lang ? `<span ${langAttrs(r.lang)}>${esc(r.t)}</span><span class="tr-line sum-en" lang="en">${t}</span>` : `<span lang="en"${r && r.wait ? ' class="tr-wait"' : ''}>${t}</span>`}</span></li>`; }).join('')}</ul>
+          ${s.dates.length ? `<div style="display: flex; flex-direction: column; gap: 6px"><div class="label" style="color: var(--muted)">Key dates</div><div class="dates" style="--n:${s.points.length}">${s.dates.map((d, di) => `<span class="date" style="--i:${di}">${/^\s*\$/.test(d) ? '' : calIcon}${S.lang ? cT(d, S.lang) : esc(d)}</span>`).join('')}</div></div>` : ''}
           ${S.source === 'camera' && isImportant(TEXTS.camera) ? importantCard([]) : ''}
           <div class="small">${esc(s.note)} ${n} words on this page are marked in blue. Tap one for its meaning.</div>
           ${S.tab === 'lens' && S.scan.status === 'done' ? '<div class="grid2"><button type="button" class="btn" data-action="close">Got it</button><button type="button" class="btn primary" data-action="ask-open">Ask a question</button></div>' : '<button type="button" class="btn primary" data-action="close">Got it</button>'}</div></div>`;
@@ -3105,6 +3192,13 @@
           </ul>
           <label class="pv-keep"><input type="checkbox" data-action="privacy-keep" ${keepScans() ? 'checked' : ''}> Keep the text of my scans on this phone, so I can open them again</label>
           <button type="button" class="btn primary" data-action="privacy-ok">Got it</button></div></div>`;
+    // Picked a language on a phone that can't translate by itself: ask once if scans and chats may be translated too.
+    if (S.trAsk && S.lang) html += `<div class="sheet"><button type="button" class="scrim" aria-label="Close" data-action="tr-later"></button>
+        <div class="panel" role="dialog" aria-labelledby="trAskH"><div class="grab"></div>
+          <div class="sum-title" id="trAskH">Translate your scans too?</div>
+          <p>The app’s buttons and menus are now in <b>${esc(langOf(S.lang).own)}</b>. To also show your scans, their hard words, summaries and Ask Linger answers in it, Linger sends that text to its server to translate (with Claude, an AI by Anthropic).</p>
+          <p class="small">Pictures are never sent. You can turn this off anytime in Settings → Privacy (AI explanations).</p>
+          <div class="grid2"><button type="button" class="btn" data-action="tr-later">Not now</button><button type="button" class="btn primary" data-action="tr-allow">Yes, translate</button></div></div></div>`;
     // Right after setup: offer the quick demo (once).
     if (S.demoOffer && !demo && !/class="(sheet|panel|onb|coach)/.test(html) && S.tab === 'lens' && !S.sheet && !S.phrase && !S.pending && !S.explain && !S.askOpen && !S.langPick && !S.acct && !S.onb && !S.activity && S.scan.status !== 'reading')
       html += `<div class="beta-tip demo-offer" role="dialog" aria-labelledby="demoOfferH"><span class="demo-emoji" aria-hidden="true">👋</span><span><strong id="demoOfferH">Want a quick demo?</strong> One minute, on a practice letter. You try each part yourself.</span>
@@ -3420,7 +3514,9 @@
     'ask-open': () => { stopSpeaking(); S.explain = false; S.pending = null; S.sheet = null; S.phrase = null; S.askOpen = true; askChat(); askScroll(); },
     'ask-close': () => { S.askOpen = false; },
     'ask-new': () => { S.ask = null; askChat(); },
-    'ask-try': (d) => { askSend(uiT(d.q)); return false; }, // as shown on the chip, in their language
+    // As shown on the chip, in their language. A chip not translated yet is sent as English and marked so, and the chat
+    // translates it like any other line (it never shows up in English under their language).
+    'ask-try': (d) => { const t = uiT(d.q); askSend(t, S.lang && t === d.q ? '' : S.lang || ''); return false; },
     read: () => { readLens(); },
     'speak-summary': () => { speak('summary', summaryText(SUMMARY[S.source])); },
     'speak-word': () => { if (S.phrase) { speak('word', S.phrase.text); return; } const e = D[S.sheet]; speak('word', e ? e.word : S.sheetRaw); },
@@ -3437,6 +3533,7 @@
       else if (S.langs[0] === d.v) return;
       else setLangs([d.v, ...S.langs.filter((c) => c !== d.v)].slice(0, 3));
       if (S.prefs.done) savePrefs({});
+      if (d.v && trNeedsOK(d.v) && !S.trAsked) { S.trAsk = true; S.trAsked = true; S.langPick = false; } // once per visit
       if (S.langs.join() !== before.join()) { S.langUndo = before; TTR.forEach((v, k) => { if (v.status === 'fail') TTR.delete(k); }); showToast(!d.v ? 'English only' : `Now reading in ${name}`, { label: 'Undo', action: 'lang-undo' }); }
     },
     'lang-rm': (d) => {
@@ -3587,6 +3684,8 @@
     'lang-undo': () => { if (S.langUndo) { setLangs(S.langUndo); if (S.prefs.done) savePrefs({}); } S.langUndo = null; S.toast = ''; S.toastAct = null; },
     'offline-hide': () => { S.offlineHidden = true; },
     'ai-allow': () => { setAiConsent('yes'); },
+    'tr-allow': () => { trAllow(); showToast('Translating your scans too'); },
+    'tr-later': () => { S.trAsk = false; },
     'ai-deny': () => { setAiConsent('no'); S.aiNudged = true; try { localStorage.setItem('linger.aiNudge', String(Date.now())); } catch {} },
     'ai-toggle': () => { setAiConsent(aiOK() ? 'no' : 'yes'); },
     'ai-rate': (d) => { S.rated = { ...(S.rated || {}), [d.key]: d.v }; const ai = aiFor(d.key); BETA.sendFeedback(`AI explanation ${d.v === 'up' ? 'helped' : 'did not help'}: ${d.key.split('|').slice(1).join('|')} → ${ai ? ai.meaning : ''}`.slice(0, 600), { kind: d.v === 'up' ? 'other' : 'bug', screen: 'word-card' }); },
