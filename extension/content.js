@@ -98,8 +98,8 @@
     .linger-w:hover, .linger-w.linger-on { background: rgba(255, 217, 138, 0.45) !important; }
     .linger-w.linger-seen:not(.linger-swapped) { text-decoration-style: solid !important; text-decoration-color: rgba(184, 110, 0, 0.5) !important; }
     .linger-w.linger-swapped { text-decoration: underline solid #1F8A57 2px !important; text-underline-offset: 3px !important; background: rgba(189, 232, 215, 0.35) !important; }
-    .linger-w.linger-eased { background: none !important; text-decoration: underline dotted #7A5AF8 2px !important; text-underline-offset: 3px !important; }
-    .linger-w[data-ez]::after { content: attr(data-ez); display: inline-block !important; margin: 0 1px 0 4px !important; padding: 0 6px !important; border-radius: 5px !important; background: #EFEAFF !important; border: 1px solid #D5C8FF !important; color: #5B32D6 !important; font-size: min(0.8em, 14px) !important; font-weight: 600 !important; font-style: normal !important; line-height: 1.45 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important; vertical-align: baseline !important; white-space: nowrap !important; }
+    .linger-w.linger-eased { background: none !important; text-decoration: underline dotted #6D79FF 2px !important; text-underline-offset: 3px !important; }
+    .linger-w[data-ez]::after { content: attr(data-ez); display: inline-block !important; margin: 0 1px 0 4px !important; padding: 0 7px !important; border-radius: 6px !important; background: #EAEFFF !important; border: 1px solid #B1B7FF !important; color: #1F2AA8 !important; font-family: 'Linger Figtree', 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif !important; font-size: min(0.8em, 14px) !important; font-weight: 700 !important; font-style: normal !important; line-height: 1.45 !important; letter-spacing: 0 !important; text-transform: none !important; text-decoration: none !important; vertical-align: baseline !important; white-space: nowrap !important; }
     .linger-nounder .linger-w:not(.linger-swapped) { text-decoration: none !important; cursor: inherit !important; background: none !important; }
     .linger-big .linger-w { font-size: 1.25em !important; padding: 0 2px !important; }
     ::highlight(linger-sel) { background-color: rgba(255, 217, 138, 0.55); }`;
@@ -294,9 +294,10 @@
     /* Less on screen at once (user testing: cards felt text-heavy): a picture for the meaning, extra detail tucked into
        dropdowns, and a reply box for follow-up questions. */
     .wc-defrow { display: flex; align-items: flex-start; gap: 10px; }
+    .wc-loading { color: #5B6070; font-style: italic; }
     .wc-hl { background: #DCE3FF; color: #14183A; padding: 1px 4px; margin: 0 -2px; border-radius: 4px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
     .wc-emoji { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: #F1F3FF; font-size: 22px; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif !important; }
-    .wc-ez { display: inline-block; margin-left: 4px; padding: 0 6px; border-radius: 5px; background: #EFEAFF; border: 1px solid #D5C8FF; color: #5B32D6; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
+    .wc-ez { display: inline-block; margin-left: 4px; padding: 0 7px; border-radius: 6px; background: #EAEFFF; border: 1px solid #B1B7FF; color: #1F2AA8; font-size: 12px; font-weight: 700; line-height: 18px; white-space: nowrap; }
     .wc-more { border: 1px solid #E2E6FF; border-radius: 10px; background: #FAFBFF; }
     .wc-more[hidden] { display: none; }
     .wc-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px; list-style: none; cursor: pointer; color: #1F2AA8; font-size: 13px; font-weight: 700; line-height: 18px; border-radius: 10px; }
@@ -1103,11 +1104,15 @@
     // into a dropdown, and a reply box. Not the sentence it came from: the reader has just read it.
     const hardWords = () => (ai && ai.hardWords.length ? ai.hardWords.map((h) => ({ raw: h.word, meaning: h.meaning, easy: h.easier, done: true })) : hard);
     function ctxHtml() { return hardWords().map(defHtml).join(''); }
-    const meaningText = changed ? plain : hard.length ? 'Linger has no simpler way to say this yet. See the hard words below.' : 'These are everyday words. Linger doesn’t have a simpler way to say this yet.';
+    // While Claude is answering: "Loading…". Without an answer: Linger's own plain words if they changed anything,
+    // otherwise no "What it means here" at all (no notes about what Linger couldn't do).
+    let aiPending = aiOK();
     function mainHtml() {
-      const m = ai ? ai.meaning : meaningText;
+      if (!ai && aiPending) return `<p class="wc-lbl">What it means here:</p><p class="wc-meaning wc-loading" id="m">Loading…</p>`;
+      if (!ai && !changed) return '';
+      const m = ai ? ai.meaning : plain;
       const e = ai && ai.emoji ? ai.emoji : emojiFor(m);
-      return `<p class="wc-lbl">What it means here:</p><div class="wc-defrow">${emojiHtml(e)}<p class="wc-meaning" id="m">${ai || changed ? marked(m) : esc(m)}</p></div>`;
+      return `<p class="wc-lbl">What it means here:</p><div class="wc-defrow">${emojiHtml(e)}<p class="wc-meaning" id="m">${marked(m)}</p></div>`;
     }
     // Other ways to say it: Claude's (a short phrase only; a sentence has none). Older AI servers send no synonyms:
     // then a short plain rewrite works as one.
@@ -1120,7 +1125,7 @@
     }
     const redraw = () => {
       if (!card || cardRange !== range) return;
-      card.querySelector('#main').innerHTML = mainHtml();
+      const mn = card.querySelector('#main'); mn.innerHTML = mainHtml(); mn.hidden = !mn.innerHTML;
       const sy = card.querySelector('#syn'); sy.innerHTML = synHtml(); sy.hidden = !sy.innerHTML.trim();
       const c = card.querySelector('#ctx'); c.innerHTML = ctxHtml(); card.querySelector('#ctxd').hidden = !c.innerHTML.trim();
       place(card, range.getBoundingClientRect());
@@ -1139,26 +1144,27 @@
       <div class="wc-body">
         <div class="wc-ctx" id="main"></div>
         <div class="wc-syn" id="syn" hidden></div>
-        <details class="wc-more" id="ctxd" hidden><summary>Hard words: meanings here</summary><div class="wc-more-in" id="ctx"></div></details>
+        <details class="wc-more" id="ctxd" hidden><summary>Context words to know</summary><div class="wc-more-in" id="ctx"></div></details>
         <div class="wc-ctx" id="tr" hidden></div>
-        <p class="wc-note" id="ai">${aiOK() ? AI_WAIT : ''}</p>
+        <p class="wc-note" id="ai"></p>
         <div class="wc-reply" id="reply" hidden></div>
         <p class="wc-note" id="note"></p>
       </div>`;
     layer.appendChild(card);
     redraw();
     card.querySelector('#ctxd').addEventListener('toggle', (e) => { if (card && cardRange === range) { place(card, range.getBoundingClientRect()); if (e.target.open) e.target.scrollIntoView({ block: 'nearest' }); } });
-    if (aiOK()) waitCycle(card.querySelector('#ai'));
     addTranslation(() => card && cardRange === range, () => range.getBoundingClientRect(), text, fromText || para.slice(0, 1500), false);
     replyBox({ isCur: () => card && cardRange === range, topic: text, seed: () => (ai ? ai.meaning : changed ? plain : ''), context: aiCtx, rect: () => range.getBoundingClientRect() });
     card.querySelector('#hear').onclick = () => speakIt(text);
     const useAI = (a) => {
       if (!card || cardRange !== range) return;
       card.querySelector('#ai').textContent = ''; // no answer: Linger's own plain words show, without a note about it
-      if (a && a.meaning) { ai = { meaning: a.meaning, plain: a.plain || '', hardWords: a.hardWords || [], synonyms: a.synonyms || [], emoji: a.emoji || '' }; redraw(); }
+      aiPending = false;
+      if (a && a.meaning) ai = { meaning: a.meaning, plain: a.plain || '', hardWords: a.hardWords || [], synonyms: a.synonyms || [], emoji: a.emoji || '' };
+      redraw();
     };
     if (aiOK()) aiP.then(useAI);
-    else if (aiUndecided()) consentPrompt(card.querySelector('#ai'), () => askAI('phrase', text, aiCtx).then(useAI));
+    else if (aiUndecided()) consentPrompt(card.querySelector('#ai'), () => { card.querySelector('#ai').textContent = ''; aiPending = true; redraw(); askAI('phrase', text, aiCtx).then(useAI); });
     const key = 'phrase-' + text.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
     card.dataset.key = key; card.dataset.label = 'this highlight';
     const showSaved = () => bookmark(card, true, 'this highlight');
@@ -1271,6 +1277,7 @@
     // The box is drawn by CSS (::after), so the page's text, selections and copied text stay exactly as they were.
     if (lang === 'en') {
       if (sp.dataset.swapLang === 'en' && sp.dataset.ez === rep) return; // already showing it
+      addFonts(); // the boxes use Linger's font (Figtree)
       if (sp.textContent !== orig) sp.textContent = orig;
       sp.dataset.orig = orig; sp.dataset.swapLang = lang; sp.dataset.ez = rep;
       sp.classList.add('linger-swapped', 'linger-eased'); sp.title = `Easier word: ${rep}`;
@@ -1317,9 +1324,9 @@
             // Claude can't be reached (AI off, offline, or the server not updated yet). Easier English still works:
             // the thesaurus Linger uses for synonyms suggests a clearly more common word (fast, free, no AI).
             if (lang === 'en') {
-              const got = await thesaurusSwaps(list.slice(i, i + 150), done); // a page's worth, not hundreds of lookups
-              swapNote(got ? 'Linger AI isn’t reachable, so easier words come from a thesaurus and may not always fit.' : 'Linger couldn’t get easier words right now. Only words from its own list switched.');
-            } else swapNote(!aiOK() ? 'Turn on AI explanations in the Linger menu to switch more words.' : 'Linger couldn’t translate the hard words right now. Check your internet connection.');
+              // (Quietly: readers don't need to know where the easier words came from.)
+              await thesaurusSwaps(list.slice(i, i + 150), done); // a page's worth, not hundreds of lookups
+            } else if (!aiOK()) swapNote('Turn on AI explanations in the Linger menu to switch more words.');
             break;
           }
           chunk.forEach((x, j) => done(x, r.swaps[j]));
@@ -1354,8 +1361,7 @@
     toastEl.querySelector('span').textContent = text;
     clearTimeout(toastT); toastT = setTimeout(() => toastEl.remove(), 2500);
   }
-  const SWAP_UI = ['Hard words: easier English', 'Hard words: original', 'Turn on AI explanations in the Linger menu to switch more words.', 'Linger AI isn’t reachable, so easier words come from a thesaurus and may not always fit.',
-    'Linger couldn’t get easier words right now. Only words from its own list switched.', 'Linger couldn’t translate the hard words right now. Check your internet connection.'];
+  const SWAP_UI = ['Hard words: easier English', 'Hard words: original', 'Turn on AI explanations in the Linger menu to switch more words.'];
   let noted = '';
   function swapNote(msg) { if (noted === msg) return; noted = msg; const L = myLang(); (L ? loadUI(L, SWAP_UI) : Promise.resolve()).then(() => toast(T(msg))); }
   const swapLabel = () => (S.swap === 'easy' ? 'Hard words: easier English' : S.swap === 'mine' && swapLang() ? `Hard words: ${LANG(S.transLang).own}` : 'Hard words: original');
