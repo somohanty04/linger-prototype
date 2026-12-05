@@ -45,7 +45,7 @@
   };
   const PHRASES = [[/remit (the )?payment/gi, 'pay'], [/failure to (\w+) (may|will|could) result in/gi, 'if you don’t $1, it could lead to'], [/failure to/gi, 'if you don’t'], [/may result in/gi, 'could lead to'], [/termination of (your )?service/gi, 'your service being cut off'], [/for your records/gi, 'so you have it later'], [/prior written consent/gi, 'written permission first'], [/in full/gi, 'completely'], [/no later than/gi, 'by'], [/in accordance with/gi, 'following'], [/you are hereby notified that/gi, 'this letter tells you that'], [/is hereby/gi, 'is'], [/are hereby/gi, 'are']];
   const SCAN_PLACE = 'Camera scan', SEARCH_PLACE = 'Linger search';
-  const ORIGIN_LABEL = { camera: 'Your scan', upload: 'Your photo', share: 'Shared from another app', paste: 'Pasted text' };
+  const ORIGIN_LABEL = { camera: 'Your scan', upload: 'Your photo', share: 'Shared from another app', paste: 'Pasted text', demo: 'Practice letter' };
   const SHARE_URL = 'https://somohanty04.github.io/linger-prototype/' + (window.LINGER_BETA ? 'beta/' : '');
   const SHARE_SAMPLE = 'Your water bill has a past due balance of $86.40. Payment must be received no later than November 18 to avoid a late fee. Failure to pay may result in termination of service.';
   TEXTS.camera = '';
@@ -147,7 +147,7 @@
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const keyOf = (tok) => { const k = tok.toLowerCase().replace(/’/g, "'").replace(/[^a-z']/g, '').replace(/^'+|'+$/g, ''); return ALIAS[k] || k; };
   const placeOf = (e) => e.place || PLACES[e.src] || 'the lens';
-  const badge = (kind) => { const b = BADGES[kind] || BADGES.common; return `<span class="badge ${b[1]}">${b[0]}</span>`; };
+  const badge = (kind, t) => { const b = BADGES[kind] || BADGES.common; return `<span class="badge ${b[1]}">${t ? t(b[0]) : b[0]}</span>`; };
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
   // Line icons for list cards (instead of emojis), in the design system's blue.
   const ICO = {
@@ -776,6 +776,7 @@
   function rememberScan() {
     try { localStorage.removeItem(SCAN_BUSY); } catch {}
     const list = scans().filter((x) => x.id !== S.scan.id && x.text !== TEXTS.camera); // the same text again moves to the top
+    if (S.scan.origin === 'demo') return;
     if (!keepScans() || S.scan.noKeep) { saveScans(list); return; }
     if (!S.scan.id) S.scan.id = 's' + Date.now();
     saveScans([{ id: S.scan.id, text: TEXTS.camera, title: scanTitle(TEXTS.camera), origin: S.scan.origin, pages: S.scan.pages || 1, conf: S.scan.conf || 0, at: Date.now() }, ...list]);
@@ -1434,6 +1435,7 @@
     S.tab = 'lens';
     // New here and not signed in: the last part of setup is the "make a profile" pop-up (they can say Not now).
     const st = acctState();
+    S.demoOffer = true; // a 1-minute demo, offered once setup (and the profile pop-up) is out of the way
     if (window.LingerAccount && LingerAccount.available() && st && st.auth !== 'in') { LingerAccount.openForm(remembered() ? 'in' : 'up'); S.acct = true; S.acctPitch = true; return; }
     showToast(skipped ? 'Set it up anytime from your picture ↗' : 'All set!');
   }
@@ -1596,16 +1598,14 @@
       // The list: each hard word once, in the order it appears, with a short plain meaning. Tap a row for the full card.
       const hardKeys = view === 'list' ? [...new Set(tokens().map(keyOf))].filter((k) => k && isHard(k) && !learned(k)).slice(0, 30) : [];
       hardKeys.forEach((k) => makeEntry(k, TEXTS.camera, SCAN_PLACE));
-      const trm = view === 'list' && S.textTr && S.lang ? listTr(hardKeys) : null; // every meaning in the reader's language, in one request
+      const trm = view === 'list' && S.lang ? listTr(hardKeys) : null; // with a language picked: every meaning in it too, in one request
       const rows = hardKeys.map((k) => wordRow(k, active, trm && trm[k])).join('');
       const notice = sc.notEnglish ? `<div class="lh-notice" role="note"><strong>This may not be English</strong><span>Linger reads printed English. Handwriting and other languages often come out wrong.</span><span class="lh-acts">${S.lang ? `<button type="button" class="link-btn" data-action="text-tr">${S.textTr ? 'Hide the translation' : 'Translate it into ' + esc(langOf(S.lang).own)}</button>` : '<button type="button" class="link-btn" data-action="lang-open">Pick your language to translate it</button>'}${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</span></div>` : '';
       const important = isImportant(TEXTS.camera) ? importantCard(SUMMARY.camera && SUMMARY.camera.dates) : '';
       const warn = sc.conf && sc.conf < 60 ? `<div class="lh-warn" role="note"><span>Some words may be wrong. Tap a word to fix it, or take a flatter, brighter photo.</span>${sc.origin === 'camera' ? '<button type="button" class="link-btn" data-action="retake">Retake</button>' : ''}</div>` : '';
       const more = `<div class="lh-more">${sc.origin === 'camera' || sc.origin === 'upload' ? '<button type="button" class="link-btn" data-action="add-page">+ Add another page</button>' : ''}${keepScans() && !sc.noKeep ? '<button type="button" class="link-btn lh-forget" data-action="forget-scan">Don’t keep this scan</button>' : '<span class="small">Not kept on this phone</span>'}</div>`;
       const views = `<span class="lh-views" role="group" aria-label="Show as">${[['text', 'Text'], ...(boxes ? [['picture', 'Photo']] : []), ['list', 'Hard words']].map(([v, l]) => `<button type="button" class="${view === v ? 'on' : ''}" data-action="shot-view" data-v="${v}" aria-pressed="${view === v}">${l}</button>`).join('')}</span>`;
-      // In the reader's language: the whole text (Text and Photo views) or every meaning (Hard words) at once.
-      const trPill = S.lang ? `<button type="button" class="lh-trpill${S.textTr ? ' on' : ''}" data-action="text-tr" aria-pressed="${!!S.textTr}" ${langAttrs(S.lang)}>${ICO.globe}${esc(langOf(S.lang).own)}</button>` : '';
-      const head = `<div class="lh-rhead">${views}<span class="lh-rspace"></span>${trPill}</div>`;
+      const head = `<div class="lh-rhead">${views}</div>`;
       card = view === 'list' ? `<div class="lh-card lh-result lh-listview">
           ${head}
           <p class="lh-tip">${hardKeys.length ? `${hardKeys.length} word${hardKeys.length === 1 ? '' : 's'} that may be new to you. Tap a word to see what it means here, or <b>Save</b> to keep it.` : ''}</p>
@@ -1614,9 +1614,9 @@
           ${important}${warn}${more}
         </div>` : `<div class="lh-card lh-result">
           ${head}
-          ${S.textTr && S.lang ? '' : '<p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>'}
+          ${S.textTr && S.lang && sc.notEnglish ? '' : '<p class="lh-tip">Tap any word for its meaning. <b>Blue</b> words may be new to you. Press and drag to explain a phrase.</p>'}
           ${notice}
-          ${S.textTr && S.lang ? textTrBox() : picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>` : `<div class="lh-text">${toks}</div>`}
+          ${S.textTr && S.lang && sc.notEnglish ? textTrBox() : picture ? `<div class="lh-shot${FX.shot ? ' fresh' : ''}"><img src="${sc.img}" alt="${esc(ORIGIN_LABEL[sc.origin] || 'Your photo')}. The words on it are buttons.">${toks}${!sc.tapped && !active ? `<span class="lh-shot-hint" aria-hidden="true">${tapIcon}Tap a word</span>` : ''}</div>` : `<div class="lh-text">${toks}</div>`}
           ${important}${warn}${more}
         </div>`;
       // Ask Linger (the chat, with the same logo as the Chrome extension's button) leads; Summary is the quick overview.
@@ -1686,7 +1686,8 @@
         ['reading', ICO.book, 'Reading', `${S.autoHard ? 'Hard words marked' : 'Hard words not marked'} · ${esc(S.lang ? langLabel() : 'Simple English')}`],
         ['display', ICO.palette, 'Display', `${theme} · ${size} text`],
         ['access', ICO.access, 'Accessibility', on.length ? on.join(', ') : 'Contrast, motion and color filters'],
-        ['privacy', ICO.lock, 'Privacy', signedInAs() ? 'Your data, your account and deleting it' : 'What Linger keeps and what it sends']
+        ['privacy', ICO.lock, 'Privacy', signedInAs() ? 'Your data, your account and deleting it' : 'What Linger keeps and what it sends'],
+        ['demo', ICO.spark, 'Quick demo', 'A 1-minute, hands-on tour of Linger', 'data-action="demo-start"']
       ];
       if (BETA) rows.push(SHELL_BUILD && SHELL_BUILD < LATEST_SHELL ? ['beta', ICO.flask, 'Beta', 'App update ready in TestFlight', 'data-dot="1"'] : ['beta', ICO.flask, 'Beta', 'Send feedback, add to Home Screen']);
       return `${head}<div class="body set-body">${menuList(rows, 'set-sec')}
@@ -1798,7 +1799,7 @@
           <div class="grid2"><button type="button" class="btn" data-action="beta-close">Not now</button>${!ios && installEvt ? '<button type="button" class="btn primary" data-action="install">Install</button>' : '<button type="button" class="btn primary" data-action="beta-close">Got it</button>'}</div></div></div>`;
     }
     // One-time tip on the phone, after setup, when Linger isn't on the Home Screen yet.
-    if (S.installTip && !html && S.tab !== 'settings' && !S.coach && !S.sheet && !S.pending && !S.explain && !S.paste && !S.shareHelp && !S.langPick && !S.cityPick && !S.acct && !S.onb && !S.activity)
+    if (S.installTip && !html && !demo && !S.demoOffer && S.tab !== 'settings' && !S.coach && !S.sheet && !S.pending && !S.explain && !S.paste && !S.shareHelp && !S.langPick && !S.cityPick && !S.acct && !S.onb && !S.activity)
       html += `<div class="beta-tip" role="dialog" aria-label="Add Linger to your Home Screen"><span><strong>Add Linger to your Home Screen</strong> so it opens like an app.</span>
         <span class="coach-acts"><button type="button" class="link-btn" data-action="beta-tip-later">Later</button><button type="button" class="btn primary small-btn" data-action="beta-install">Show me</button></span></div>`;
     return html;
@@ -1999,7 +2000,7 @@
   // o: { big: the word card's full-width one, act: another action (phrases), off: not ready yet, name: what it saves }
   function saveBtn(k, o = {}) {
     const s = isSaved(k), name = o.name || (D[k] ? D[k].word : k);
-    return `<button type="button" class="save-btn${o.big ? ' save-wide' : ''}${s ? ' on' : ''}${FX.saved === k ? ' pop' : ''}" data-action="${o.act || 'save'}" data-k="${esc(k)}" aria-pressed="${s}" aria-label="${s ? 'Saved' : 'Save'} “${esc(name)}” ${s ? 'in' : 'to'} Words"${o.off ? ' disabled' : ''}>${bookmarkIcon(s)}<span>${s ? 'Saved' : o.big ? 'Save to Words' : 'Save'}</span></button>`;
+    return `<button type="button" class="save-btn${o.big ? ' save-wide' : ''}${s ? ' on' : ''}${FX.saved === k ? ' pop' : ''}" data-action="${o.act || 'save'}" data-k="${esc(k)}" aria-pressed="${s}" aria-label="${s ? 'Saved' : 'Save'} “${esc(name)}” ${s ? 'in' : 'to'} Words"${o.off ? ' disabled' : ''}>${bookmarkIcon(s)}<span>${(o.tr || esc)(s ? 'Saved' : o.big ? 'Save to Words' : 'Save')}</span></button>`;
   }
   // One word in a list (Lens results, search): the word as a chip and a short meaning (tap for the full card), then Save.
   function wordRow(k, active, tr) {
@@ -2683,10 +2684,63 @@
     const t = L ? tr(text, '', false, L) : null;
     return t && t.status === 'ok' ? `<span ${langAttrs(L)}>${esc(t.t)}</span>` : `<span class="${t && t.status === 'wait' ? 'tr-wait' : ''}" lang="en">${esc(text)}</span>`;
   }
+  // The word and phrase cards follow the app's language; the menu at the top of a card switches just that card to
+  // English or any other language (S.cardLang: a code, or 'en' for English). Everything in the card that's ready is
+  // translated together in one request, labels included, so nothing is left half in English.
+  const cardL = () => (S.cardLang === 'en' ? '' : S.cardLang && langOf(S.cardLang) ? S.cardLang : S.lang);
+  const CT = new Map(); // `${lang}|${text}` → translation ('' while waiting, null if it failed)
+  const ctNeed = new Map(); let ctTimer = 0;
+  // ui: interface words ("Meaning", "Close"). Those go the same way as the rest of the app's interface text. Word
+  // content (meanings, sentences) uses the phone's translator, or Linger's server only with AI consent.
+  function ctGet(text, L, ui) {
+    const t = uiNorm(text);
+    if (!L || !t) return { t: text, lang: '' };
+    const d = uiDict(L)[t]; if (d) return { t: d, lang: L };
+    const v = CT.get(L + '|' + t);
+    if (v) return { t: v, lang: L };
+    if (v === undefined) {
+      const key = (ui ? 'u:' : 'c:') + L;
+      if (!ctNeed.has(key)) ctNeed.set(key, new Set());
+      ctNeed.get(key).add(t);
+      if (!ctTimer) ctTimer = setTimeout(ctFlush, 0);
+    }
+    return { t: text, lang: '', wait: v !== null };
+  }
+  function ctFlush() {
+    ctTimer = 0;
+    ctNeed.forEach((set, key) => {
+      const texts = [...set], L = key.slice(2), ui = key[0] === 'u'; set.clear();
+      texts.forEach((x) => CT.set(L + '|' + x, ''));
+      (ui ? uiFetch(texts, L) : trMany(texts, L)).then((out) => {
+        const d = uiDict(L);
+        texts.forEach((x, i) => { const v = (out && typeof out[i] === 'string' && out[i].trim()) || null; CT.set(L + '|' + x, v); if (ui && v) d[x] = v; });
+        if (ui) uiSave(L);
+        render();
+      }, () => { texts.forEach((x) => CT.set(L + '|' + x, null)); render(); });
+    });
+    ctNeed.clear();
+  }
+  // Card text in the card's language (escaped, marked with its language so the app's own translation leaves it alone).
+  function cT(text, L = cardL(), ui = false) {
+    if (!text) return '';
+    const r = ctGet(text, L, ui);
+    return `<span ${r.lang ? langAttrs(r.lang) : 'lang="en"'}${r.wait ? ' class="tr-wait"' : ''}>${esc(r.t)}</span>`;
+  }
+  const cU = (t, L = cardL()) => cT(t, L, true); // an interface word on the card
+  const cLabel = (t, L = cardL()) => `<div class="label">${cU(t, L)}</div>`;
+  // A translation shown under English text: nothing at all when it can't be translated (no English copy of the line).
+  function cUnder(cls, text, L = cardL()) {
+    if (!L || !text) return '';
+    const r = ctGet(text, L);
+    if (!r.lang && !r.wait) return '';
+    return `<div class="${cls}"><span ${r.lang ? langAttrs(r.lang) : 'lang="en"'}${r.wait ? ' class="tr-wait"' : ''}>${esc(r.t)}</span></div>`;
+  }
   function cardLangs() {
-    if (!S.langs.length) return `<button type="button" class="card-addlang" data-action="lang-open">Show in my language</button>`;
-    const cur = S.langs.includes(S.cardLang) ? S.cardLang : '';
-    return `<div class="card-langs" role="group" aria-label="Show this card in">${[['', 'English'], ...S.langs.map((c) => [c, langOf(c).own])].map(([c, n]) => `<button type="button" class="${cur === c ? 'on' : ''}" data-action="card-lang" data-v="${c}" aria-pressed="${cur === c}" ${c ? `lang="${esc(c)}"` : ''}>${esc(n)}</button>`).join('')}</div>`;
+    const L = cardL(), mine = S.langs.filter((c) => langOf(c)), opt = (c, n) => `<option value="${esc(c)}"${(L || 'en') === c ? ' selected' : ''}>${esc(n)}</option>`;
+    const rest = LANGS.filter((l) => l.code !== 'en' && !mine.includes(l.code));
+    return `<label class="card-lang">${ICO.globe}<select id="cardLang" aria-label="${esc(uiT('Show this card in'))}" translate="no">
+        ${opt('en', 'English')}${mine.length ? `<optgroup label="${esc(uiT('Your languages'))}">${mine.map((c) => opt(c, langOf(c).own)).join('')}</optgroup>` : ''}
+        <optgroup label="${esc(uiT('All languages'))}">${rest.map((l) => opt(l.code, l.own === l.name ? l.name : `${l.own} · ${l.name}`)).join('')}</optgroup></select></label>`;
   }
   const boldIn = (sentence, w) => { const x = esc(sentence); if (!w) return x; const re = new RegExp(esc(w).replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i'); return x.replace(re, (m) => `<b>${m}</b>`); };
   const thinking = (t) => `<div class="ai-wait"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>${t}</div>`;
@@ -2712,48 +2766,48 @@
     const k = S.sheet, ctx0 = S.sheetCtx || (D[k] && D[k].sentence) || '';
     const e = D[k] || (/^[a-z][a-z']{1,29}$/.test(k) ? makeEntry(k, ctx0, S.tab === 'words' ? SEARCH_PLACE : SCAN_PLACE) : null); // so Save always works
     const word = (e && e.word) || S.sheetRaw, ctx = ctx0;
-    const L = S.langs.includes(S.cardLang) ? S.cardLang : '';
+    const L = cardL();
     const ai = /[A-Za-z]/.test(word) ? explainAI('word', S.sheetRaw || word, ctx) : null;
     const ok = ai && ai.status === 'ok', on = S.speaking === 'word';
     const dict = e && e.meaning && !/^Looking up/.test(e.meaning) ? e.meaning : '';
     const wT = L ? tr(word, ctx, false, L) : null;
     return `<div class="item-head"><div class="wc-title"><div class="sheet-word">${esc(word)}</div>
-        <button type="button" class="speak ${on ? 'on' : ''}" data-action="speak-word" aria-label="Say it aloud" ${canSpeak ? '' : 'disabled'}>${speaker}</button></div>${badge(e ? e.kind : 'common')}</div>
+        <button type="button" class="speak ${on ? 'on' : ''}" data-action="speak-word" aria-label="Say it aloud" ${canSpeak ? '' : 'disabled'}>${speaker}</button></div>${badge(e ? e.kind : 'common', L ? cU : null)}</div>
       ${e && e.say ? `<div class="wc-say">/${esc(e.say)}/</div>` : ''}
       ${cardLangs()}
       ${wT && wT.status === 'ok' ? `<div class="wc-tr" ${langAttrs(L)}>${esc(wT.t)}</div>` : ''}
-      <div class="wc-sec"><div class="label">Meaning</div>${e && e.base && dict ? `<div class="small wc-base">A form of “${esc(e.base)}”</div>` : ''}<div class="meaning">${dict ? inLang(dict, L) : ok ? inLang(ai.meaning, L) : e && e.pending ? thinking('Looking it up…') : '<span class="small">No dictionary entry. See what it means here, below.</span>'}</div></div>
-      <div class="wc-sec wc-here"><div class="label">In this sentence</div>
-        ${ok ? `<div>${inLang(ai.meaning, L)}</div>${aiRate('word|' + word)}` : ai && ai.status === 'off' ? aiAsk('word') : slow(ai) ? thinking('Still working on it. This is taking longer than usual.') + (dict ? '<div class="small">The dictionary meaning is above in the meantime.</div>' : '') : ai && ai.status === 'wait' ? thinking('Linger is reading the sentence…') : `<div class="small">${e && e.ctx ? inLang(e.ctx, L) : navigator.onLine ? 'Couldn’t reach Linger AI. Open the word again in a moment.' : 'You’re offline. Open the word again when you’re back online.'}</div>`}
-        ${S.sheetI != null && S.source === 'camera' && S.scan.status === 'done' ? (S.fixing ? `<div class="wc-fix-row"><label class="small" for="fixWord">What does the word really say?</label><input id="fixWord" class="paste-box" style="min-height:0;height:40px" value="${esc(word)}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="sync-acts"><button type="button" class="btn small-btn" data-action="fix-cancel">Cancel</button><button type="button" class="btn primary small-btn" data-action="fix-save">Fix it</button></span></div>` : '<button type="button" class="link-btn wc-fix" data-action="fix-open">Misread? Fix this word</button>') : ''}
-        ${ctx ? `<div class="ctx">“${boldIn(ctx, S.sheetRaw || word)}”</div>` : ''}</div>
-      ${ok && ai.synonyms && ai.synonyms.length ? `<div class="wc-sec"><div class="label">Easier words</div><div class="syns">${ai.synonyms.map((x) => `<span class="syn">${esc(x)}</span>`).join('')}</div></div>` : ''}
-      ${ok && ai.example ? `<div class="wc-sec"><div class="label">Example</div><div class="wc-ex">“${esc(ai.example)}”</div>${L ? `<div class="small">${inLang(ai.example, L)}</div>` : ''}</div>` : ''}
-      ${e && e.local ? `<div class="local"><div class="label">${pin}Around here</div><div style="font-size: calc(14px * var(--ts, 1))">${inLang(e.local, L)}</div></div>` : ''}
-      ${e ? `<div class="small" style="font-size: calc(12px * var(--ts, 1))">Seen at ${esc(placeOf(e))}</div>` : ''}
-      <div class="grid2 card-acts"><button type="button" class="btn" data-action="close">Close</button>${e ? saveBtn(k, { big: true }) : '<button type="button" class="btn primary" data-action="close">Got it</button>'}</div>`;
+      <div class="wc-sec">${cLabel('Meaning')}${e && e.base && dict ? `<div class="small wc-base">${cU(`A form of “${e.base}”`)}</div>` : ''}<div class="meaning">${dict ? cT(dict) : ok ? cT(ai.meaning) : e && e.pending ? thinking(cT('Looking it up…')) : `<span class="small">${cT('No dictionary entry. See what it means here, below.')}</span>`}</div></div>
+      <div class="wc-sec wc-here">${cLabel('In this sentence')}
+        ${ok ? `<div>${cT(ai.meaning)}</div>${aiRate('word|' + word)}` : ai && ai.status === 'off' ? aiAsk('word') : slow(ai) ? thinking(cU('Still working on it. This is taking longer than usual.')) + (dict ? `<div class="small">${cT('The dictionary meaning is above in the meantime.')}</div>` : '') : ai && ai.status === 'wait' ? thinking(cT('Linger is reading the sentence…')) : `<div class="small">${e && e.ctx ? cT(e.ctx, L) : navigator.onLine ? 'Couldn’t reach Linger AI. Open the word again in a moment.' : 'You’re offline. Open the word again when you’re back online.'}</div>`}
+        ${S.sheetI != null && S.source === 'camera' && S.scan.status === 'done' ? (S.fixing ? `<div class="wc-fix-row"><label class="small" for="fixWord">What does the word really say?</label><input id="fixWord" class="paste-box" style="min-height:0;height:40px" value="${esc(word)}" autocomplete="off" autocapitalize="off" spellcheck="false"><span class="sync-acts"><button type="button" class="btn small-btn" data-action="fix-cancel">Cancel</button><button type="button" class="btn primary small-btn" data-action="fix-save">Fix it</button></span></div>` : `<button type="button" class="link-btn wc-fix" data-action="fix-open">${L ? cU('Misread? Fix this word') : 'Misread? Fix this word'}</button>`) : ''}
+        ${ctx ? `<div class="ctx" lang="en">“${boldIn(ctx, S.sheetRaw || word)}”</div>${cUnder('small wc-ctxtr', ctx)}` : ''}</div>
+      ${ok && ai.synonyms && ai.synonyms.length ? `<div class="wc-sec">${cLabel('Easier words')}<div class="syns">${ai.synonyms.map((x) => `<span class="syn" lang="en">${esc(x)}${(() => { const r = L && ctGet(x, L); return r && (r.lang || r.wait) ? ` <span class="syn-tr">· ${cT(x)}</span>` : ''; })()}</span>`).join('')}</div></div>` : ''}
+      ${ok && ai.example ? `<div class="wc-sec">${cLabel('Example')}<div class="wc-ex" lang="en">“${esc(ai.example)}”</div>${cUnder('small', ai.example)}</div>` : ''}
+      ${e && e.local ? `<div class="local"><div class="label">${pin}${cU('Around here')}</div><div style="font-size: calc(14px * var(--ts, 1))">${cT(e.local)}</div></div>` : ''}
+      ${e ? `<div class="small" style="font-size: calc(12px * var(--ts, 1))">${cU('Seen at')} <span lang="en">${esc(placeOf(e))}</span></div>` : ''}
+      <div class="grid2 card-acts"><button type="button" class="btn" data-action="close">${cU('Close')}</button>${e ? saveBtn(k, { big: true, tr: L ? cU : null }) : '<button type="button" class="btn primary" data-action="close">Got it</button>'}</div>`;
   }
   // The phrase card: what a highlighted stretch of text means, in plain English, and the hard words in it.
   function phraseCard() {
     const p = S.phrase, ai = explainAI('phrase', p.text, p.ctx), ok = ai && ai.status === 'ok';
     const inside = ok ? (ai.hardWords || []).filter((h) => p.text.toLowerCase().includes(String(h.word).toLowerCase())) : [];
-    const L = S.langs.includes(S.cardLang) ? S.cardLang : '', on = S.speaking === 'word';
-    return `<div class="item-head"><div class="wc-title"><div class="label">Your highlight</div>
+    const L = cardL(), on = S.speaking === 'word';
+    return `<div class="item-head"><div class="wc-title">${cLabel('Your highlight')}
         <button type="button" class="speak ${on ? 'on' : ''}" data-action="speak-word" aria-label="Read it aloud" ${canSpeak ? '' : 'disabled'}>${speaker}</button></div></div>
-      <div class="ph-text">“${esc(p.text)}”</div>
+      <div class="ph-text" lang="en">“${esc(p.text)}”</div>
       ${cardLangs()}
-      ${ok ? `<div class="wc-sec"><div class="label">What it means</div><div class="meaning">${inLang(ai.meaning, L)}</div></div>
-        ${ai.plain ? `<div class="wc-sec"><div class="label">In plain English</div><div>${inLang(ai.plain, L)}</div></div>` : ''}
-        ${inside.length ? `<div class="wc-sec"><div class="label">Words in it</div><div class="ph-words">${inside.map((h) => `<button type="button" class="ph-word" data-action="phrase-word" data-w="${esc(h.word)}"><strong>${esc(h.word)}</strong><span>${inLang(h.meaning, L)}${h.easier ? ` · <i>${esc(h.easier)}</i>` : ''}</span></button>`).join('')}</div></div>` : ''}`
-        : ai && ai.status === 'off' ? aiAsk('phrase') : slow(ai) ? thinking('Still working on it. This is taking longer than usual.') : ai && ai.status === 'wait' ? thinking('Linger is reading your highlight…') : '<div class="small">Couldn’t reach Linger AI. Check your connection and try again.</div>'}
+      ${ok ? `<div class="wc-sec">${cLabel('What it means')}<div class="meaning">${cT(ai.meaning)}</div></div>
+        ${ai.plain ? `<div class="wc-sec">${cLabel('In plain English')}<div lang="en">${esc(ai.plain)}</div>${cUnder('small', ai.plain)}</div>` : ''}
+        ${inside.length ? `<div class="wc-sec">${cLabel('Words in it')}<div class="ph-words">${inside.map((h) => `<button type="button" class="ph-word" data-action="phrase-word" data-w="${esc(h.word)}"><strong lang="en">${esc(h.word)}</strong><span>${cT(h.meaning)}${h.easier ? ` · <i lang="en">${esc(h.easier)}</i>` : ''}</span></button>`).join('')}</div></div>` : ''}`
+        : ai && ai.status === 'off' ? aiAsk('phrase') : slow(ai) ? thinking(cU('Still working on it. This is taking longer than usual.')) : ai && ai.status === 'wait' ? thinking(cU('Linger is reading your highlight…')) : `<div class="small">${cT('Couldn’t reach Linger AI. Check your connection and try again.')}</div>`}
       ${ok ? aiRate('phrase|' + p.text.slice(0, 80)) : ''}
-      <div class="grid2 card-acts"><button type="button" class="btn" data-action="close">Close</button>${saveBtn(phraseKey(p.text), { big: true, act: 'phrase-save', off: !ok, name: p.text.length > 40 ? p.text.slice(0, 40) + '…' : p.text })}</div>`;
+      <div class="grid2 card-acts"><button type="button" class="btn" data-action="close">${cU('Close')}</button>${saveBtn(phraseKey(p.text), { big: true, act: 'phrase-save', off: !ok, name: p.text.length > 40 ? p.text.slice(0, 40) + '…' : p.text })}</div>`;
   }
 
   // ---------- Ask Linger: questions about the text on Lens (the same assistant as the Chrome extension's) ----------
   // The text and the last few questions and answers go to Linger's server, which asks Claude (only with AI consent).
   const ASK_TRIES = ['What do I need to do?', 'Is there a deadline or a fee?', 'Explain it more simply'];
-  const ASK_ABOUT = { camera: 'your scan', upload: 'your photo', share: 'the text you shared', paste: 'the text you pasted' };
+  const ASK_ABOUT = { camera: 'your scan', upload: 'your photo', share: 'the text you shared', paste: 'the text you pasted', demo: 'the practice letter' };
   const upIcon = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';
   function askChat() {
     const text = TEXTS.camera || '';
@@ -2843,6 +2897,123 @@
         ${aiOK() ? `<form class="ask-form" id="askForm"><textarea id="askQ" rows="1" placeholder="Ask about this text…" aria-label="Your question" enterkeyhint="send">${esc(a.draft)}</textarea><button type="submit" class="ask-send" aria-label="Send" ${a.busy ? 'disabled' : ''}>${upIcon}</button></form>` : consent}
       </div></div>`;
   }
+
+  // ---------- Quick demo: a short, hands-on tour (like the Chrome extension's) ----------
+  // A practice letter opens as a scan, and a bubble points at one thing at a time. The reader does each step themselves;
+  // the demo only moves on once they have (it watches the app's state). Opened from Settings → Quick demo, and offered
+  // once after setup. The practice letter is never kept with past scans.
+  const DEMO_TEXT = 'Dear Resident, the city will commence annual inspections of rental premises on November 12. Tenants with delinquent utility balances must remit payment no later than December 1. Failure to pay may result in termination of service, and a penalty of $45 will be assessed on overdue accounts.';
+  const DEMO_STEPS = [
+    { emoji: '👆', title: 'Tap a blue word', text: 'Try <b>delinquent</b>. A card explains what it means here.',
+      target: () => [...document.querySelectorAll('.lh-text .tok')].find((b) => b.textContent.trim().toLowerCase() === 'delinquent') || document.querySelector('.lh-text .tok.hard'),
+      done: () => !!S.sheet },
+    { emoji: '📋', title: 'See all the hard words', text: 'Tap <b>Hard words</b> for a list of every word that may be new to you.',
+      wait: () => (S.sheet || S.phrase ? ['Tap <b>Close</b> on the card first.', document.querySelector('.sheet .btn[data-action="close"]')] : null),
+      target: () => document.querySelector('[data-action="shot-view"][data-v="list"]'),
+      done: () => S.shotView === 'list' && !S.sheet },
+    { emoji: '✨', title: 'Get the short version', text: 'Tap <b>Summary</b> to see what the letter wants from you.',
+      wait: () => (S.sheet || S.phrase ? ['Tap <b>Close</b> on the card first.', document.querySelector('.sheet .btn[data-action="close"]')] : null),
+      target: () => document.querySelector('[data-action="explain"]'),
+      done: () => !!S.explain },
+    { emoji: '💬', title: 'Ask about it', text: 'Tap <b>Ask Linger</b> to ask anything about the letter, in your own words.',
+      wait: () => (S.explain ? ['Tap <b>Ask a question</b> to ask anything about the letter, in your own words.', document.querySelector('.sheet .btn[data-action="ask-open"]')] : null),
+      target: () => document.querySelector('.lh-result-ctas [data-action="ask-open"]') || document.querySelector('[data-action="ask-open"]'),
+      done: () => !!S.askOpen }
+  ];
+  let demo = null; // { i, layer, ring, bubble, timer, yay }
+  function demoStart() {
+    stopSpeaking(); closeCamera(); lensExpand(false);
+    Object.keys(D).forEach((k) => { if (D[k].scanned && !isSaved(k)) delete D[k]; });
+    TEXTS.camera = cleanText(DEMO_TEXT); SUMMARY.camera = summarize(TEXTS.camera);
+    S.tab = 'lens'; S.source = 'camera'; S.lensMode = 'scan'; S.setSec = null; S.demoOffer = false;
+    S.pending = null; S.sheet = null; S.phrase = null; S.explain = false; S.askOpen = false; S.scansOpen = false; S.acct = false; S.textTr = false; S.addPage = null;
+    S.scan = { status: 'done', progress: 100, img: null, msg: '', conf: 95, origin: 'demo', pages: 1, noKeep: true };
+    S.shotView = 'text';
+    render();
+    if (demo) demoStop(true);
+    const layer = document.createElement('div'); layer.className = 'demo-layer';
+    const ring = document.createElement('div'); ring.className = 'demo-ring'; ring.hidden = true;
+    layer.append(ring); document.body.append(layer);
+    demo = { i: 0, layer, ring, bubble: null, yay: false, timer: setInterval(demoTick, 200) };
+    demoShow();
+  }
+  const demoDots = () => `<span class="demo-dots" aria-label="Step ${demo.i + 1} of ${DEMO_STEPS.length}">${DEMO_STEPS.map((_, n) => `<i class="${n < demo.i ? 'done' : n === demo.i ? 'on' : ''}"></i>`).join('')}</span>`;
+  function demoShow() {
+    const st = DEMO_STEPS[demo.i];
+    if (demo.bubble) demo.bubble.remove();
+    const b = document.createElement('div'); b.className = 'demo-bubble'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-live', 'polite');
+    b.setAttribute('aria-label', uiT(`Linger demo, step ${demo.i + 1} of ${DEMO_STEPS.length}`));
+    b.innerHTML = `<div class="demo-head">${demoDots()}<button type="button" class="demo-skip">${esc(uiT('Skip demo'))}</button></div>
+      <div class="demo-main"><span class="demo-emoji" aria-hidden="true">${st.emoji}</span><div><p class="demo-title">${esc(uiT(st.title))}</p><p class="demo-text">${uiT(st.text)}</p></div></div>
+      <p class="demo-wait">${esc(uiT('Your turn!'))}</p>
+      <div class="demo-cheer" aria-hidden="true"><span>✓</span>${esc(uiT(['Nice!', 'You got it!', 'Great!', 'Perfect!'][demo.i % 4]))}</div>`;
+    b.querySelector('.demo-skip').onclick = () => demoStop();
+    demo.layer.append(b); demo.bubble = b; demo.yay = false;
+    demoTick();
+  }
+  function demoTick() {
+    if (!demo || !demo.bubble || demo.end) return;
+    if (S.tab !== 'lens' || S.scan.origin !== 'demo') { demoStop(true); return; } // they left the practice letter
+    const st = DEMO_STEPS[demo.i];
+    if (!demo.yay && st.done()) {
+      demo.yay = true; demo.bubble.classList.add('yay'); demo.ring.hidden = true; buzz(12);
+      setTimeout(() => { if (!demo) return; demo.i += 1; if (demo.i < DEMO_STEPS.length) demoShow(); else demoEnd(); }, 1000);
+      return;
+    }
+    if (demo.yay) return;
+    const w = st.wait && st.wait(), t = w ? w[1] : st.target(), txt = demo.bubble.querySelector('.demo-text');
+    const want = w ? uiT(w[0]) : uiT(st.text);
+    if (txt.innerHTML !== want) txt.innerHTML = want;
+    demoPlace(t);
+  }
+  // Next to the target: below it when it's in the top half of the screen, above it otherwise.
+  function demoPlace(t) {
+    const b = demo.bubble, bw = b.offsetWidth, bh = b.offsetHeight, m = 14;
+    if (!t || !t.getClientRects().length) { demo.ring.hidden = true; Object.assign(b.style, { left: (innerWidth - bw) / 2 + 'px', top: '16px' }); b.classList.remove('below', 'above'); return; }
+    let r = t.getBoundingClientRect();
+    // Off screen (e.g. at the bottom of the summary): bring it into view, once per target.
+    if ((r.bottom > innerHeight - 70 || r.top < 0) && demo.scrolled !== t) { demo.scrolled = t; t.scrollIntoView({ block: 'center', behavior: calm() ? 'auto' : 'smooth' }); r = t.getBoundingClientRect(); }
+    demo.ring.hidden = false;
+    Object.assign(demo.ring.style, { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px' });
+    const below = r.top + r.height / 2 < innerHeight / 2;
+    let y = below ? r.bottom + m : r.top - m - bh;
+    y = Math.min(Math.max(8, y), innerHeight - bh - 8);
+    const cx = r.left + r.width / 2, x = Math.min(Math.max(12, cx - bw / 2), innerWidth - bw - 12);
+    b.classList.toggle('below', below); b.classList.toggle('above', !below);
+    Object.assign(b.style, { left: x + 'px', top: y + 'px' });
+    b.style.setProperty('--ax', Math.min(Math.max(22, cx - x), bw - 22) + 'px');
+  }
+  function demoEnd() {
+    demo.end = true; demo.ring.hidden = true;
+    S.askOpen = false; render();
+    if (demo.bubble) demo.bubble.remove();
+    const b = document.createElement('div'); b.className = 'demo-bubble demo-done'; b.setAttribute('role', 'dialog'); b.setAttribute('aria-label', uiT('Linger demo finished'));
+    b.innerHTML = `<span class="demo-emoji" aria-hidden="true">🎉</span><p class="demo-title">${esc(uiT('You’re ready!'))}</p>
+      <p class="demo-text">${esc(uiT('Point your camera at any letter, sign or bill, and Linger does the same for it. Find this demo again in Settings.'))}</p>
+      <div class="demo-btns"><button type="button" class="btn" id="demoAgain">${esc(uiT('Do it again'))}</button><button type="button" class="btn primary" id="demoGo">${esc(uiT('Start scanning'))}</button></div>`;
+    demo.layer.append(b); demo.bubble = b;
+    Object.assign(b.style, { left: (innerWidth - b.offsetWidth) / 2 + 'px', top: Math.max(16, (innerHeight - b.offsetHeight) / 2) + 'px' });
+    b.querySelector('#demoAgain').onclick = () => demoStart();
+    b.querySelector('#demoGo').onclick = () => { demoStop(); actions['scan-again'](); render(); };
+    b.querySelector('#demoGo').focus();
+    if (!calm()) {
+      const colors = ['#5362FF', '#6D79FF', '#B1B7FF', '#44C9E6', '#FFD98A', '#1F2AA8'];
+      for (let n = 0; n < 50; n++) {
+        const p = document.createElement('i'); p.className = 'demo-confetti';
+        p.style.left = Math.random() * 100 + 'vw'; p.style.background = colors[n % colors.length];
+        p.style.setProperty('--x', (Math.random() * 160 - 80).toFixed(0) + 'px'); p.style.setProperty('--r', (Math.random() * 900 - 450).toFixed(0) + 'deg');
+        p.style.setProperty('--d', (1.2 + Math.random() * 1.1).toFixed(2) + 's'); p.style.animationDelay = (Math.random() * 0.3).toFixed(2) + 's';
+        demo.layer.append(p); setTimeout(() => p.remove(), 3000);
+      }
+    }
+  }
+  // keep: leave the practice letter on screen (they moved on by themselves); otherwise clear it.
+  function demoStop(keep) {
+    if (!demo) return;
+    clearInterval(demo.timer); demo.layer.remove(); demo = null;
+    if (!keep && S.scan.origin === 'demo') { S.sheet = null; S.phrase = null; S.explain = false; S.askOpen = false; S.scan = { status: 'idle', progress: 0, img: null, msg: '', conf: 0, origin: 'camera' }; render(); }
+  }
+  addEventListener('resize', () => { if (demo && !demo.end) demoTick(); });
 
   function overlay() {
     if (S.onb || S.acct) return (S.onb ? viewOnb() : '') + (S.acct ? acctSheet() : '') + toastHtml();
@@ -2934,6 +3105,10 @@
           </ul>
           <label class="pv-keep"><input type="checkbox" data-action="privacy-keep" ${keepScans() ? 'checked' : ''}> Keep the text of my scans on this phone, so I can open them again</label>
           <button type="button" class="btn primary" data-action="privacy-ok">Got it</button></div></div>`;
+    // Right after setup: offer the quick demo (once).
+    if (S.demoOffer && !demo && !/class="(sheet|panel|onb|coach)/.test(html) && S.tab === 'lens' && !S.sheet && !S.phrase && !S.pending && !S.explain && !S.askOpen && !S.langPick && !S.acct && !S.onb && !S.activity && S.scan.status !== 'reading')
+      html += `<div class="beta-tip demo-offer" role="dialog" aria-labelledby="demoOfferH"><span class="demo-emoji" aria-hidden="true">👋</span><span><strong id="demoOfferH">Want a quick demo?</strong> One minute, on a practice letter. You try each part yourself.</span>
+        <span class="coach-acts"><button type="button" class="link-btn" data-action="demo-later">Not now</button><button type="button" class="btn primary small-btn" data-action="demo-start">Show me</button></span></div>`;
     if (BETA) html += betaOverlay();
     html += toastHtml();
     if (S.offline && !S.offlineHidden) html += `<div class="offline-bar" role="status"><span><strong>You’re offline.</strong> Saved words, Review and Local still work. AI explanations and sync wait until you’re back online.</span><button type="button" data-action="offline-hide" aria-label="Hide this message">✕</button></div>`;
@@ -3256,6 +3431,7 @@
     'lang-open': () => { S.langPick = true; S.langQuery = ''; S.langBack = S.explain ? 'explain' : null; S.sheet = null; S.explain = false; S.askOpen = false; },
     // The language they tap becomes the main one (first), so the scan's translation and summary switch to it right away.
     'lang-set': (d) => {
+      S.cardLang = null; // cards follow the new app language again
       const before = S.langs.slice(), name = d.v && langOf(d.v) ? langOf(d.v).own : '';
       if (!d.v) setLangs([]);
       else if (S.langs[0] === d.v) return;
@@ -3342,6 +3518,8 @@
     'scan-del': (d) => { const all = scans(), x = all.find((y) => y.id === d.v); if (!x) return; forgetScan(d.v); if (S.scan.id === d.v) S.scan.noKeep = true;
       showToast('Scan deleted', { label: 'Undo', act: () => { saveScans([x, ...scans()].sort((a, b) => b.at - a.at)); render(); } }); },
     'scans-open': () => { S.scansOpen = true; S.scanQ = ''; },
+    'demo-start': () => { demoStart(); },
+    'demo-later': () => { S.demoOffer = false; showToast('Find the quick demo anytime in Settings'); },
     'scans-close': () => { S.scansOpen = false; },
     'scans-clear': () => { if (!window.confirm(uiT('Delete all past scans from this phone? This can’t be undone.'))) return; saveScans([]); if (S.scan.status === 'done') S.scan.noKeep = true; S.scansOpen = false; showToast('Past scans deleted'); },
     // Take another scan: straight back to the camera (no new permission prompt when it's still open).
@@ -3468,6 +3646,7 @@
     render();
   });
   document.addEventListener('change', async (ev) => {
+    if (ev.target.id === 'cardLang') { S.cardLang = ev.target.value || 'en'; render(); return; }
     if (ev.target.id === 'acctPhoto') {
       const pf = ev.target.files && ev.target.files[0], email = signedInAs();
       ev.target.value = '';
