@@ -1,0 +1,23 @@
+styles.css
+  s_99ec2d8108581c::t_6d63a4fbc5bc4c 1456-1457
+beta/index.html
+  s_99ec2d8108581c::t_6d63a4fbc5bc4c 21
+index.html
+  s_99ec2d8108581c::t_6d63a4fbc5bc4c 17
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "3b8d0fc9b92e6fe2b2c1c1210f21daa03be56290",
+  "prompts": {},
+  "sessions": {
+    "s_99ec2d8108581c": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "8f00da2b-d356-424a-a061-9172b7785428",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "Sana Indap <sana.indap@gmail.com>"
+    }
+  }
+}
