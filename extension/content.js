@@ -598,7 +598,9 @@
   // "My language"). The translation itself shows in the card's body.
   function langMenu(to) {
     // The reader's own languages (from setup, in the menu or the phone app) come first, so they're quick to find.
-    const all = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en'), mine = (Array.isArray(S.myLangs) ? S.myLangs : []).filter((c) => all.some((l) => l.code === c));
+    // A language picked from "All languages" moves up there too.
+    const all = (self.LINGER_LANGS || []).filter((l) => l.code !== 'en'), own = Array.isArray(S.myLangs) ? S.myLangs : [];
+    const mine = [...(to && !own.includes(to) ? [to] : []), ...own].filter((c) => all.some((l) => l.code === c));
     const opt = (l) => `<option value="${l.code}"${l.code === to ? ' selected' : ''}${l.own !== l.name ? ` title="${esc(l.name)}"` : ''}>${esc(l.own)}</option>`;
     const opts = mine.length
       ? `<optgroup label="Your languages">${mine.map((c) => opt(all.find((l) => l.code === c))).join('')}</optgroup><optgroup label="All languages">${all.filter((l) => !mine.includes(l.code)).map(opt).join('')}</optgroup>`

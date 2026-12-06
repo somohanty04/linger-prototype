@@ -262,9 +262,10 @@ async function localize(lang) {
   const own = (c) => (self.lingerLang(c) || { own: c }).own;
   const langOpt = (l) => `<option value="${l.code}">${esc(l.own === l.name ? l.name : `${l.own} · ${l.name}`)}</option>`;
   const drawTrans = (value) => {
-    const all = self.LINGER_LANGS, mine = setup.langs.map((c) => self.lingerLang(c));
+    const codes = [...(value && !setup.langs.includes(value) && self.lingerLang(value) ? [value] : []), ...setup.langs]; // the chosen one comes first
+    const all = self.LINGER_LANGS, mine = codes.map((c) => self.lingerLang(c));
     $('transLang').innerHTML = `<option value="">${esc(L('Off'))}</option>` + (mine.length
-      ? `<optgroup label="${esc(L('Your languages'))}">${mine.map(langOpt).join('')}</optgroup><optgroup label="${esc(L('All languages'))}">${all.filter((l) => !setup.langs.includes(l.code)).map(langOpt).join('')}</optgroup>`
+      ? `<optgroup label="${esc(L('Your languages'))}">${mine.map(langOpt).join('')}</optgroup><optgroup label="${esc(L('All languages'))}">${all.filter((l) => !codes.includes(l.code)).map(langOpt).join('')}</optgroup>`
       : all.map(langOpt).join(''));
     $('transLang').value = value;
   };
@@ -280,6 +281,7 @@ async function localize(lang) {
     const q = $('langFind').value.trim().toLowerCase(), full = setup.langs.length >= 3;
     $('langChips').innerHTML = setup.langs.map((c) => `<span class="lchip" lang="${c}" dir="auto">${esc(own(c))}<button type="button" data-rm="${c}" aria-label="${esc(L('Remove') + ' ' + self.lingerLang(c).name)}">✕</button></span>`).join('');
     $('langList').innerHTML = self.LINGER_LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)))
+      .sort((a, b) => (setup.langs.includes(b.code) - setup.langs.includes(a.code)) || (setup.langs.indexOf(a.code) - setup.langs.indexOf(b.code))) // picked ones first
       .map((l) => { const on = setup.langs.includes(l.code); return `<label class="opt"><input type="checkbox" value="${l.code}"${on ? ' checked' : ''}${full && !on ? ' disabled' : ''}><span><b lang="${l.code}" dir="auto">${esc(l.own)}</b>${l.own !== l.name ? `<small>${esc(l.name)}</small>` : ''}</span></label>`; }).join('')
       || `<p class="hint">${esc(L('No language matches.'))}</p>`;
   };

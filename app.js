@@ -1518,7 +1518,8 @@
       title = 'What are your native languages?'; sub = 'Pick up to 3. They show first whenever you choose a language, here and in the Chrome extension. Linger always teaches the English too.';
       const chips = o.langs.map((c) => { const l = langOf(c); return `<span class="onb-chip" lang="${esc(c)}" dir="auto">${esc(l.own)}<button type="button" data-action="onb-lang" data-v="${esc(c)}" aria-label="Remove ${esc(l.name)}">✕</button></span>`; }).join('');
       const q = o.q.trim().toLowerCase();
-      const list = LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)));
+      const list = LANGS.filter((l) => l.code !== 'en' && (!q || l.name.toLowerCase().includes(q) || l.own.toLowerCase().includes(q)))
+        .sort((a, b) => (o.langs.includes(b.code) - o.langs.includes(a.code)) || (o.langs.indexOf(a.code) - o.langs.indexOf(b.code))); // picked ones first
       body = `<div class="onb-dd${o.langOpen ? ' open' : ''}">
           <button type="button" class="onb-dd-btn" data-action="onb-dd" aria-haspopup="listbox" aria-expanded="${o.langOpen}">
             <span>${o.langs.length ? `${o.langs.length} selected` : 'Choose languages'}</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
@@ -2825,7 +2826,7 @@
     return `<div class="${cls}"><span ${r.lang ? langAttrs(r.lang) : 'lang="en"'}${r.wait ? ' class="tr-wait"' : ''}>${esc(r.t)}</span></div>`;
   }
   function cardLangs() {
-    const L = cardL(), mine = S.langs.filter((c) => langOf(c)), opt = (c, n) => `<option value="${esc(c)}"${(L || 'en') === c ? ' selected' : ''}>${esc(n)}</option>`;
+    const L = cardL(), mine = [...(L && !S.langs.includes(L) ? [L] : []), ...S.langs].filter((c) => langOf(c)), opt = (c, n) => `<option value="${esc(c)}"${(L || 'en') === c ? ' selected' : ''}>${esc(n)}</option>`;
     const rest = LANGS.filter((l) => l.code !== 'en' && !mine.includes(l.code));
     return `<label class="card-lang">${ICO.globe}<select id="cardLang" aria-label="${esc(uiT('Show this card in'))}" translate="no">
         ${opt('en', 'English')}${mine.length ? `<optgroup label="${esc(uiT('Your languages'))}">${mine.map((c) => opt(c, langOf(c).own)).join('')}</optgroup>` : ''}
