@@ -11,7 +11,7 @@ You can use it in several ways:
 - **Listen:** Linger can read text and answers out loud.
 - **Save and practice** the words you meet. Your words, setup and progress stay in your account, so they're the same on your phone and laptop.
 
-There are three parts, and they share one account: an **iPhone app**, a **phone web app** (for Android, or any phone without TestFlight) and a **Chrome extension** for laptops.
+There are two parts, and they share one account: an **iPhone app** and a **Chrome extension** for laptops.
 
 ## Install
 
@@ -23,28 +23,19 @@ There are three parts, and they share one account: an **iPhone app**, a **phone 
 
 Anyone with the link can join; no invite needed. To get a newer build later, open TestFlight and tap **Update** (Linger also tells you when one is ready).
 
-### Phone web app (Android, or no TestFlight)
-
-1. Open **https://somohanty04.github.io/linger-prototype/beta/** on your phone.
-2. Add it to your Home Screen so it opens full screen like an app:
-   - **iPhone:** Safari → Share → **Add to Home Screen**
-   - **Android:** Chrome → ⋮ → **Install app**
-
-The plain prototype at https://somohanty04.github.io/linger-prototype/ is the same app. On a laptop it shows inside a phone frame, which works for a demo but not for scanning.
-
 ### Chrome extension
 
 **From the Chrome Web Store (recommended)**
 
-1. In Chrome, open the Linger page on the Chrome Web Store: `[Chrome Web Store link — add once it's approved]`
+1. In Chrome, open Linger on the Chrome Web Store: **https://chromewebstore.google.com/detail/linger/mfdpiijhneacdcijeahnjiaggimpkgoi**
 2. Click **Add to Chrome**, then **Add extension**.
 3. Click the puzzle-piece icon in Chrome's toolbar and the pin next to **Linger**, so the Linger button stays in the toolbar.
 
 **Or install the unpacked version (Developer mode)**
 
-Use this while the store version is in review, or to try a newer build.
+Use this to try a build that isn't on the Chrome Web Store yet.
 
-1. Download https://somohanty04.github.io/linger-prototype/linger-extension.zip (or click **Get the Chrome extension** on the website) and unzip it.
+1. Download https://somohanty04.github.io/linger-prototype/linger-extension.zip and unzip it.
 2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
 3. Click **Load unpacked** and pick the unzipped `linger-extension` folder.
 
@@ -62,10 +53,7 @@ Remove the unpacked copy first, or Chrome runs two copies of Linger on every pag
 | Part | Device |
 |---|---|
 | iPhone app | iPhone with iOS 17 or later |
-| Phone web app | Any phone, in Safari or Chrome. Best for Android. |
 | Chrome extension | A laptop or desktop with Google Chrome (Windows, Mac, ChromeOS or Linux) |
-
-Scanning needs a phone camera; everything else also works on a laptop.
 
 ## Test login
 
@@ -93,18 +81,12 @@ You can also try everything without an account: you just won't get sync between 
 - **Settings:** text size, display zoom, light/dark mode, high contrast, color filters and reduce motion.
 - **Review:** Flashcards, then games: Fill in the story, Match up, Bubble catch, Unscramble, Say it (pronunciation) and a quiz on your city. Before a word game, pick the words or tap **Surprise me**.
 
-## Phone beta (for testers)
+## Beta feedback
 
-The beta (`/beta/`) is the same app as the prototype, set up for real use on a phone:
+The iPhone app is a beta: its version is in **Settings → Beta**, and TestFlight tells you when a newer build is ready.
 
-- Opens full screen from the Home Screen, like an app. The app offers this once, and it's also in Settings.
-- A **Beta** label, and the version in **Settings → Beta**.
-- **Send feedback** in Settings: testers pick "Something broke", "An idea" or "Something else", and can leave an email. Each message is saved in Firestore under `feedback`, with the app version and phone type. Only you can read it, in the Firebase console. If the phone is offline, the message waits and sends later.
-- Works offline for screens already opened (AI explanations still need the internet).
-
-The beta's files are `beta/index.html`, `beta/manifest.webmanifest` and `beta.js`. Everything else is shared with the prototype, so a change to the app shows up in both. To release a new beta version, change `version` in `beta/index.html` and bump the `?v=` numbers.
-
-**Before testers use feedback**, deploy the new Firestore rule once: `firebase deploy --only firestore:rules`.
+- **Send feedback** in Settings: pick "Something broke", "An idea" or "Something else", and leave an email if you want a reply. Each message is saved in Firestore under `feedback`, with the app version and phone type. Only we can read it, in the Firebase console. If the phone is offline, the message waits and sends later.
+- Screens you've already opened work offline (AI explanations still need the internet).
 
 ## 2. Chrome extension
 
@@ -124,7 +106,7 @@ Install it as described in [Install](#chrome-extension) above.
 
 - **AI:** word explanations, translation, AI city guides and the Ask Linger assistant call Claude through our own server (Firebase Functions).
 - **Camera:** Lens reads text from photos you take or upload.
-- **Accounts:** sign-in, saved words, setup, level and review progress are stored in Firebase and sync between the iPhone app, the web app and the Chrome extension.
+- **Accounts:** sign-in, saved words, setup, level and review progress are stored in Firebase and sync between the iPhone app and the Chrome extension.
 - **iPhone:** the Share sheet sends screenshots and text into Linger, and **Say it** uses real speech recognition.
 
 Good to know (design choices, not stand-ins):
@@ -190,7 +172,7 @@ Good to know (design choices, not stand-ins):
 | She might feel "called out" when Linger pops up on a word. | Neutral wording, and eye tracking stays optional. |
 | Set a level, maybe with a test at the beginning. | Setup with an English level and an optional English check. |
 | Add gestures: zoom, next page, pointing at a word with a finger. | Hand gestures: point and hold on a word, swipe to scroll, pinch to zoom. |
-| One website for phone and laptop, and "save to account" instead of "save to phone". | We kept the phone app as a website instead of an App Store app, and added accounts that sync. |
+| One website for phone and laptop, and "save to account" instead of "save to phone". | Accounts that sync your words between the iPhone app and the Chrome extension. |
 
 ## For developers
 
