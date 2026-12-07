@@ -11,13 +11,73 @@ You can use it in several ways:
 - **Listen:** Linger can read text and answers out loud.
 - **Save and practice** the words you meet. Your words, setup and progress stay in your account, so they're the same on your phone and laptop.
 
-There are two parts: a phone web app and a Chrome extension.
+There are three parts, and they share one account: an **iPhone app**, a **phone web app** (for Android, or any phone without TestFlight) and a **Chrome extension** for laptops.
+
+## Install
+
+### iPhone app (TestFlight)
+
+1. On your iPhone, install **TestFlight** from the App Store.
+2. Open this link on the iPhone: **https://testflight.apple.com/join/cnGFutJK**
+3. Tap **Accept**, then **Install**. Linger shows up on your Home Screen.
+
+Anyone with the link can join; no invite needed. To get a newer build later, open TestFlight and tap **Update** (Linger also tells you when one is ready).
+
+### Phone web app (Android, or no TestFlight)
+
+1. Open **https://somohanty04.github.io/linger-prototype/beta/** on your phone.
+2. Add it to your Home Screen so it opens full screen like an app:
+   - **iPhone:** Safari → Share → **Add to Home Screen**
+   - **Android:** Chrome → ⋮ → **Install app**
+
+The plain prototype at https://somohanty04.github.io/linger-prototype/ is the same app. On a laptop it shows inside a phone frame, which works for a demo but not for scanning.
+
+### Chrome extension
+
+**From the Chrome Web Store (recommended)**
+
+1. In Chrome, open the Linger page on the Chrome Web Store: `[Chrome Web Store link — add once it's approved]`
+2. Click **Add to Chrome**, then **Add extension**.
+3. Click the puzzle-piece icon in Chrome's toolbar and the pin next to **Linger**, so the Linger button stays in the toolbar.
+
+**Or install the unpacked version (Developer mode)**
+
+Use this while the store version is in review, or to try a newer build.
+
+1. Download https://somohanty04.github.io/linger-prototype/linger-extension.zip (or click **Get the Chrome extension** on the website) and unzip it.
+2. In Chrome, go to `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and pick the unzipped `linger-extension` folder.
+
+**Switching from the unpacked version to the store version**
+
+Remove the unpacked copy first, or Chrome runs two copies of Linger on every page.
+
+1. Go to `chrome://extensions`.
+2. On the Linger card that says **Unpacked extension** (it has a "Reload" arrow), click **Remove**, then **Remove** again.
+3. Turn **Developer mode** back off if you don't need it.
+4. Install from the Chrome Web Store as above. Sign in again under **Sync with your phone** in the Linger menu, and your saved words come back from your account.
+
+## Which device
+
+| Part | Device |
+|---|---|
+| iPhone app | iPhone with iOS 17 or later |
+| Phone web app | Any phone, in Safari or Chrome. Best for Android. |
+| Chrome extension | A laptop or desktop with Google Chrome (Windows, Mac, ChromeOS or Linux) |
+
+Scanning needs a phone camera; everything else also works on a laptop.
+
+## Test login
+
+There's no shared test account; make your own in under a minute:
+
+1. In the phone app, tap the profile picture at the top right → **Sign in** → **Create account**.
+2. Use any email you can open and a password of your choice, then tap the link in the confirmation email.
+3. In the Chrome extension, open the Linger menu and sign in under **Sync with your phone** with the same email and password. Words you save on one device now show up on the other.
+
+You can also try everything without an account: you just won't get sync between devices. Delete the account and its data any time from the profile page.
 
 ## 1. Phone app
-
-**How to open it:** go to https://somohanty04.github.io/linger-prototype/
-
-**Which device:** best on a phone, in Safari or Chrome. On a laptop, the app shows inside a phone frame. That works for a demo, but not for scanning.
 
 **What to try:**
 
@@ -35,11 +95,9 @@ There are two parts: a phone web app and a Chrome extension.
 
 ## Phone beta (for testers)
 
-**Link to send testers:** https://somohanty04.github.io/linger-prototype/beta/
+The beta (`/beta/`) is the same app as the prototype, set up for real use on a phone:
 
-It's the same app as the phone prototype, set up for real use on a phone:
-
-- Opens full screen from the Home Screen, like an app (iPhone: Safari → Share → **Add to Home Screen**; Android: Chrome → ⋮ → **Install app**). The app offers this once, and it's also in Settings.
+- Opens full screen from the Home Screen, like an app. The app offers this once, and it's also in Settings.
 - A **Beta** label, and the version in **Settings → Beta**.
 - **Send feedback** in Settings: testers pick "Something broke", "An idea" or "Something else", and can leave an email. Each message is saved in Firestore under `feedback`, with the app version and phone type. Only you can read it, in the Firebase console. If the phone is offline, the message waits and sends later.
 - Works offline for screens already opened (AI explanations still need the internet).
@@ -50,9 +108,7 @@ The beta's files are `beta/index.html`, `beta/manifest.webmanifest` and `beta.js
 
 ## 2. Chrome extension
 
-**How to open it:** on the website above, click **Get the Chrome extension** and follow the steps: download, unzip, then in `chrome://extensions` turn on Developer mode and click **Load unpacked**.
-
-**Which device:** a laptop or desktop computer with Google Chrome.
+Install it as described in [Install](#chrome-extension) above.
 
 **What to try:**
 
@@ -64,20 +120,19 @@ The beta's files are `beta/index.html`, `beta/manifest.webmanifest` and `beta.js
 
 ## What's real and what's faked
 
-**Real (working):**
+**Nothing is faked.** Every feature in this README works in the real product:
 
-- AI explanations, translation and the Ask Linger assistant. They use Claude through a small server we set up.
-- Reading text from camera photos.
-- Accounts: your words, setup and progress sync between devices.
-- Saving words from the laptop to the phone.
+- **AI:** word explanations, translation, AI city guides and the Ask Linger assistant call Claude through our own server (Firebase Functions).
+- **Camera:** Lens reads text from photos you take or upload.
+- **Accounts:** sign-in, saved words, setup, level and review progress are stored in Firebase and sync between the iPhone app, the web app and the Chrome extension.
+- **iPhone:** the Share sheet sends screenshots and text into Linger, and **Say it** uses real speech recognition.
 
-**Faked or simplified:**
+Good to know (design choices, not stand-ins):
 
-- **Eye tracking on the phone:** tapping a word stands in for it.
-- **Reading inside other apps:** iPhone doesn't let Linger read inside apps like Instagram, so share, paste or screenshot the text instead.
-- **Letter summaries in the phone app** are made by simple rules, not AI.
-- **Sample content:** it's set in Pittsburgh.
-- **Learning model and English check:** they work, but they haven't been tested with real learners yet.
+- **Letter summaries in the phone app** come from rules that pull out what the letter asks and its key dates, so they work instantly and offline. Ask Linger uses AI for follow-up questions about the same letter.
+- **Reading inside other apps:** iOS doesn't let any app read inside apps like Instagram, so you share, paste or screenshot the text into Linger.
+- **Sample content** (the café sign and letters) is set in Pittsburgh. You can scan or paste any text of your own.
+- **Learning model and English check** work, but haven't been tuned with many real learners yet.
 
 ## What changed since v1
 
