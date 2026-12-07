@@ -850,7 +850,7 @@
     };
     const up = () => {
       removeEventListener('pointermove', move); removeEventListener('pointerup', up); removeEventListener('pointercancel', up);
-      fr.classList.remove('dragging');
+      fr.classList.remove('dragging'); frameDragAt = Date.now();
       S.frame = { l: f.l / cr.width, t: f.t / cr.height, r: f.r / cr.width, b: f.b / cr.height };
       try { localStorage.setItem(FRAME_KEY, JSON.stringify(S.frame)); } catch {}
       const h = card.querySelector('.lh-hint'); if (h && S.scan.status === 'live' && !S.addPage) h.textContent = uiT('Only the part inside the frame is read');
@@ -858,6 +858,18 @@
     addEventListener('pointermove', move); addEventListener('pointerup', up); addEventListener('pointercancel', up);
     buzz(6);
   }
+  let frameDragAt = 0;
+  // No dragging needed (WCAG 2.5.7): a tap in the camera view pulls the nearest corner of the frame to that spot.
+  document.addEventListener('click', (ev) => {
+    const card = ev.target.closest && ev.target.closest('.lh-card'), fr = document.getElementById('camFrame');
+    if (!card || !fr || !card.contains(fr) || S.scan.status !== 'live' || Date.now() - frameDragAt < 400) return;
+    if (ev.target.closest('button, label, a, input, .k, .lh-hint')) return;
+    const f = fr.getBoundingClientRect(), x = ev.clientX, y = ev.clientY;
+    const cs = { k1: [f.left, f.top], k2: [f.right, f.top], k3: [f.left, f.bottom], k4: [f.right, f.bottom] };
+    const k = Object.keys(cs).sort((a, b) => Math.hypot(cs[a][0] - x, cs[a][1] - y) - Math.hypot(cs[b][0] - x, cs[b][1] - y))[0];
+    frameStart({ preventDefault() {}, clientX: cs[k][0], clientY: cs[k][1] }, k);
+    dispatchEvent(new PointerEvent('pointermove', { clientX: x, clientY: y })); dispatchEvent(new PointerEvent('pointerup'));
+  });
   function frameReset() { S.frame = null; try { localStorage.removeItem(FRAME_KEY); } catch {} render(); }
   // Keyboard: arrow keys move the focused corner 12px (48px with Shift).
   function frameKey(ev, k) {
@@ -1214,7 +1226,10 @@
   }
   // What each node said in English, so a language change (or turning it off) can put the right words back.
   const uiOrig = new WeakMap();
-  const uiKept = (el) => { const x = el.closest('[lang], [translate="no"]'); return (x && x !== document.documentElement) || !!el.closest(UI_KEEP); };
+  // The phone screen carries the reader's language in its own lang attribute (so screen readers switch voice); that
+  // one, like <html lang="en">, doesn't mean "already in a language".
+  const uiOwn = (el) => { const x = el.closest('[lang]:not([data-ui-en]), [translate="no"]'); return !!x && x !== document.documentElement && !x.classList.contains('screen'); };
+  const uiKept = (el) => uiOwn(el) || !!el.closest(UI_KEEP);
   // A short run of text with only bold or italic inside ("Tap <b>Save</b> to keep it") is translated as one sentence.
   const uiUnit = (el) => el.children.length > 0 && [...el.children].every((c) => UI_INLINE.has(c.tagName) && !c.attributes.length && !c.children.length)
     && [...el.childNodes].some((n) => n.nodeType === 3 && n.data.trim());
@@ -1222,7 +1237,7 @@
     if (!root || root.nodeType !== 1) return;
     const els = [root, ...root.querySelectorAll('*')], units = new Set();
     for (const el of els) {
-      const x = el.closest('[lang], [translate="no"]'), own = x && x !== document.documentElement; // already in a language
+      const own = uiOwn(el); // already in a language
       for (const a of UI_ATTRS) {
         if (!el.hasAttribute(a)) continue;
         const o = uiOrig.get(el) || {}, cur = el.getAttribute(a), prev = o['@' + a];
@@ -1252,6 +1267,10 @@
       if (out !== n.data) n.data = out;
       uiOrig.set(n, { src, out });
     }
+    // WCAG 3.1.1 / 3.1.2: the screen says which language it's in, and the parts kept in English say so too.
+    const scr = root.closest('.screen') || root.querySelector('.screen');
+    if (scr) scr.setAttribute('lang', l || 'en');
+    if (l) [root, ...root.querySelectorAll(UI_KEEP)].forEach((k) => { if (k.matches(UI_KEEP) && !k.hasAttribute('lang') && !k.parentElement.closest(UI_KEEP)) { k.setAttribute('lang', 'en'); k.setAttribute('data-ui-en', ''); } });
   }
   function langSheet() {
     const q = S.langQuery.trim().toLowerCase();
@@ -1390,14 +1409,14 @@
           ${!email && canSignIn && !acct.formOpen ? '<button type="button" class="btn primary small-btn prof-signin" data-acct="open">Sign in</button>' : ''}
         </div>
         ${!email && acct && acct.formOpen ? LingerAccount.card({ inSheet: true }) : ''}
-        <p class="set-label">Your progress</p>
+        <p class="set-label" role="heading" aria-level="2">Your progress</p>
         ${progressBlock(st)}
-        <p class="set-label">Learning</p>
-        ${menuList([...learn, ['', ICO.globe, 'My languages', esc(S.langs.length ? langsLabel() + ' + English' : 'Simple English'), 'data-action="lang-open"'], ['', ICO.doc, 'Previous scans', (() => { const n = scans().length; return n ? `${n} kept on this phone` : 'Open your scans again'; })(), 'data-action="scans-open"'], ['', ICO.check, 'English check', S.prefs.test ? `Last result: about ${esc(S.prefs.test.cefr || '')}` : 'A 2-minute check to find your level', 'data-action="level-test"']], 'prof-sec')}
-        <p class="set-label">Account and devices</p>
-        ${menuList(devices, 'prof-sec')}
-        <p class="set-label">App</p>
-        ${menuList([['', gear, 'Settings', 'Reading, display, accessibility'], ['privacy', ICO.lock, 'Privacy', 'What Linger keeps and how to delete it']], 'set-sec')}
+        <p class="set-label" role="heading" aria-level="2">Learning</p>
+        ${menuList([...learn, ['', ICO.globe, 'My languages', esc(S.langs.length ? langsLabel() + ' + English' : 'Simple English'), 'data-action="lang-open"'], ['', ICO.doc, 'Previous scans', (() => { const n = scans().length; return n ? `${n} kept on this phone` : 'Open your scans again'; })(), 'data-action="scans-open"'], ['', ICO.check, 'English check', S.prefs.test ? `Last result: about ${esc(S.prefs.test.cefr || '')}` : 'A 2-minute check to find your level', 'data-action="level-test"']], 'prof-sec', 'Learning')}
+        <p class="set-label" role="heading" aria-level="2">Account and devices</p>
+        ${menuList(devices, 'prof-sec', 'Account and devices')}
+        <p class="set-label" role="heading" aria-level="2">App</p>
+        ${menuList([['', gear, 'Settings', 'Reading, display, accessibility'], ['privacy', ICO.lock, 'Privacy', 'What Linger keeps and how to delete it']], 'set-sec', 'App')}
       </div>`;
     }
     let body = '';
@@ -1689,7 +1708,7 @@
     } else {
       const live = sc.status === 'live', corners = [['k1', 'top left'], ['k2', 'top right'], ['k3', 'bottom left'], ['k4', 'bottom right']].map(([c, n]) => `<i class="k ${c}" data-k="${c}" role="slider" tabindex="0" aria-label="Drag the ${n} corner to fit your text" aria-valuetext="${n}"></i>`).join('');
       const err = sc.status === 'error';
-      const hint = live ? (S.addPage ? `Page ${S.addPage.pages + 1}: fit the page inside the frame` : S.frame ? 'Only the part inside the frame is read' : 'Drag the corners to fit just the part you need') : '';
+      const hint = live ? (S.addPage ? `Page ${S.addPage.pages + 1}: fit the page inside the frame` : S.frame ? 'Only the part inside the frame is read' : 'Drag a corner, or tap where it should go, to fit just the part you need') : '';
       const ce = err && sc.camErr ? CAM_ERR[sc.camErr] : null, rt = err && sc.reason ? RETAKE[sc.reason] : null;
       const settingsHelp = sc.camErr !== 'denied' ? '' : SHELL_BUILD >= 2 ? '<button type="button" class="btn small-btn" data-action="open-settings">Open Settings</button>'
         : BETA && BETA.native ? '<p class="small">Open the Settings app, tap <b>Linger</b>, then turn on <b>Camera</b>.</p>' : '<p class="small">Allow the camera for this site in your browser’s settings (the icon next to the address), then tap Try again.</p>';
@@ -1725,7 +1744,7 @@
 
   // A list of sections (iOS-style): each row opens its own page, so there's never a wall of switches at once.
   // rows: [section id, icon, title, one-line summary]; act: the data-action each row uses.
-  const menuList = (rows, act) => `<nav class="menu card" aria-label="Sections">${rows.map(([id, ic, t, sub, attrs]) =>
+  const menuList = (rows, act, label = 'Sections') => `<nav class="menu card" aria-label="${label}">${rows.map(([id, ic, t, sub, attrs]) =>
     `<button type="button" class="menu-row" ${/data-action=/.test(attrs || '') ? '' : `data-action="${act}" data-v="${id}"`} ${attrs || ''}><span class="menu-ic" aria-hidden="true">${ic}</span><span class="menu-txt"><strong>${t}</strong><span class="small">${sub}</span></span><span class="go" aria-hidden="true">›</span></button>`).join('')}</nav>`;
   const SET_SECS = { reading: 'Reading', display: 'Display', access: 'Accessibility', privacy: 'Privacy', beta: 'Beta' };
   // Settings (the gear on Lens, or from Profile): a menu of sections, then one section at a time.
@@ -1796,7 +1815,7 @@
     return `
       <div class="card pv-where"><span class="pv-ic" aria-hidden="true">${email ? ICO.cloud : ICO.phone}</span><div><strong>${email ? 'Saved in your account' : 'Saved on this device only'}</strong>
         <span class="small">${email ? `Your ${words}, reading setup and progress are in the account for ${esc(email)}. Only you can see them.` : `Your ${words}, settings and progress never leave this device unless you make an account.`}</span></div></div>
-      <p class="set-label">In short</p>
+      <p class="set-label" role="heading" aria-level="2">In short</p>
       <ul class="card pv-list">
         ${pt(ICO.camera, '<strong>Photos stay on your phone.</strong> Linger reads the text on your device. The picture isn’t uploaded or kept.')}
         ${pt(ICO.spark, '<strong>Only what you ask about is sent.</strong> A word or phrase and its sentence go to Linger AI to explain it. With Ask Linger, your question and the text you’re asking about. It isn’t stored. You can turn AI explanations off in Settings → Reading.')}
@@ -1805,7 +1824,7 @@
         ${pt(ICO.ban, '<strong>No ads, no tracking.</strong> Linger doesn’t sell or share your data.')}
       </ul>
       <a class="act share-card" href="privacy.html"><span class="ic">${ICO.doc}</span><span><strong>Read the full privacy policy</strong><span class="small">What Linger keeps, what it sends, and to whom</span></span><span class="go">›</span></a>
-      <p class="set-label">Your data</p>
+      <p class="set-label" role="heading" aria-level="2">Your data</p>
       ${email
         ? `<button type="button" class="act share-card" data-action="prof-sec" data-v="account"><span class="ic">${ICO.trash}</span><span><strong>Delete account and data</strong><span class="small">In Profile → Account. Deletes your saved words, setup, progress and picture.</span></span><span class="go">›</span></button>`
         : S.pvClear
@@ -1895,7 +1914,7 @@
       const d = new Date(first); d.setDate(first.getDate() + i);
       const key = dayKey(d), n = counts[key] || 0, future = d > today;
       const label = `${d.toLocaleDateString(dateLoc(), { weekday: 'long', month: 'long', day: 'numeric' })}${n ? `, ${n} ${n === 1 ? 'word' : 'words'} saved` : ''}`;
-      return `<button type="button" class="d${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${future ? ' future' : ''}" data-action="cal-day" data-v="${key}" aria-label="${esc(label)}" aria-pressed="${key === sel}" ${future ? 'disabled' : ''}><span class="dl"${S.lang ? ` lang="${esc(S.lang)}"` : ''}>${l}</span><span class="dn">${d.getDate()}</span>${n ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
+      return `<button type="button" class="d${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${future ? ' future' : ''}" data-action="cal-day" data-v="${key}" aria-label="${esc(label)}" aria-pressed="${key === sel}" ${future ? 'disabled' : ''}><span class="dl" data-l="${esc(l)}"${S.lang ? ` lang="${esc(S.lang)}"` : ''}></span><span class="dn">${d.getDate()}</span>${n ? '<i class="dot" aria-hidden="true"></i>' : ''}</button>`;
     }).join('');
     const arrow = (dir, lbl) => `<button type="button" class="wk-arrow" data-action="cal-week" data-v="${dir}" aria-label="${lbl}" ${dir > 0 && (S.calWeek || 0) >= 0 ? 'disabled' : ''}><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"${dir < 0 ? ' style="transform: scaleX(-1)"' : ''}><path d="M8 5v14l11-7z" fill="#FFFFFF"/></svg></button>`;
     return `<div class="week cal-week${FX.wk ? ' wk-' + FX.wk : ''}" id="calWeek">${arrow(-1, 'Previous week')}<div class="wk-days">${days}</div>${arrow(1, 'Next week')}</div>`;
@@ -1905,7 +1924,7 @@
     const first = new Date(m.y, m.m, 1), len = new Date(m.y, m.m + 1, 0).getDate(), sel = S.calDay || dayKey(today);
     const cells = Array(first.getDay()).fill('<span></span>').concat(Array.from({ length: len }, (_, i) => {
       const d = new Date(m.y, m.m, i + 1), key = dayKey(d), n = counts[key] || 0, future = d > today;
-      return `<button type="button" class="mc${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${n ? ' has' : ''}" data-action="cal-pick" data-v="${key}" ${future ? 'disabled' : ''} aria-label="${esc(d.toLocaleDateString(dateLoc(), { month: 'long', day: 'numeric' }))}${n ? `, ${n} saved` : ''}">${i + 1}${n ? `<i>${n}</i>` : ''}</button>`;
+      return `<button type="button" class="mc${key === sel ? ' on' : ''}${key === dayKey(today) ? ' today' : ''}${n ? ' has' : ''}" data-action="cal-pick" data-v="${key}" ${future ? 'disabled' : ''} aria-label="${esc(d.toLocaleDateString(dateLoc(), { month: 'long', day: 'numeric' }))}${n ? `, ${n} saved` : ''}">${i + 1}${n ? `<i data-n="${n}"></i>` : ''}</button>`;
     }));
     const thisMonth = m.y === today.getFullYear() && m.m === today.getMonth();
     return `<div class="sheet"><button type="button" class="scrim" aria-label="Close calendar" data-action="cal-close"></button>
@@ -2055,7 +2074,7 @@
   // o: { big: the word card's full-width one, act: another action (phrases), off: not ready yet, name: what it saves }
   function saveBtn(k, o = {}) {
     const s = isSaved(k), name = o.name || (D[k] ? D[k].word : k);
-    return `<button type="button" class="save-btn${o.big ? ' save-wide' : ''}${s ? ' on' : ''}${FX.saved === k ? ' pop' : ''}" data-action="${o.act || 'save'}" data-k="${esc(k)}" aria-pressed="${s}" aria-label="${s ? 'Saved' : 'Save'} “${esc(name)}” ${s ? 'in' : 'to'} Words"${o.off ? ' disabled' : ''}>${bookmarkIcon(s)}<span>${(o.tr || esc)(s ? 'Saved' : o.big ? 'Save to Words' : 'Save')}</span></button>`;
+    return `<button type="button" class="save-btn${o.big ? ' save-wide' : ''}${s ? ' on' : ''}${FX.saved === k ? ' pop' : ''}" data-action="${o.act || 'save'}" data-k="${esc(k)}" aria-pressed="${s}"${o.off ? ' disabled' : ''}>${bookmarkIcon(s)}<span>${(o.tr || esc)(s ? 'Saved' : o.big ? 'Save to Words' : 'Save')}</span><span class="sr-only" lang="en"> “${esc(name)}”</span></button>`;
   }
   // One word in a list (Lens results, search): the word as a chip and a short meaning (tap for the full card), then Save.
   function wordRow(k, active, tr) {
@@ -2131,15 +2150,15 @@
     <div class="body wb rv-body">
       ${!n ? '<div class="empty rv-empty"><strong>Nothing to practice yet</strong><span>Save words from Lens or Local and they show up here. The city quiz works any time.</span><button type="button" class="btn primary small-btn" data-action="tab" data-tab="lens">Go to Lens</button></div>' : ''}
       ${tricky.length ? `<div class="card rv-tricky"><strong>Tricky words</strong><span class="small">You’ve missed these a few times. A short round on just these helps.</span><div class="syns">${tricky.map((k) => `<span class="syn">${esc(D[k].word)}</span>`).join('')}</div><button type="button" class="btn small-btn" data-action="tricky-go">Practice these ${tricky.length}</button></div>` : ''}
-      <p class="rv-label rv-first">Flashcards</p>
+      <p class="rv-label rv-first" role="heading" aria-level="2">Flashcards</p>
       ${act('cards', '<i class="ti" style="--ic: url(icons/figma/tab-cards.svg)"></i>', 'Flashcards', due ? `Starts with the ${due === 1 ? 'word' : due + ' words'} you need most, in the sentence where you met ${due === 1 ? 'it' : 'them'}.` : `Go through your ${words}, with the sentence where you met each one.`)}
-      <p class="rv-label">Games</p>
+      <p class="rv-label" role="heading" aria-level="2">Games</p>
       ${act('story', storyIcon, 'Fill in the story', 'Put your words back into a short story.')}
       ${act('match', gameIcons.match, 'Match up', 'Pair each word with its meaning. Can you clear the board with no mistakes?')}
       ${act('bubbles', gameIcons.bubbles, 'Bubble catch', 'A meaning appears. Pop the word that fits before it floats away.')}
       ${act('scramble', gameIcons.scramble, 'Unscramble', 'Rebuild each word from its letters, with the sentence as your clue.')}
       ${act('say', gameIcons.say, 'Say it', 'Hear each word, then say it. Linger listens and tells you how close you were.')}
-      <p class="rv-label">City quizzes</p>
+      <p class="rv-label" role="heading" aria-level="2">City quizzes</p>
       ${act('cityquiz', gameIcons.city, `${esc(city().name)} quiz`, `How well do you know ${esc(city().name)}? Slang, customs and getting around.`, 'data-city="home"')}
       <button type="button" class="rv-act" data-action="city-pick" data-v="quiz">
         <span class="rv-ic" aria-hidden="true">${gameIcons.globe}</span>
@@ -3284,9 +3303,53 @@
   // where the last one was.
   const ringT0 = performance.now();
   function ringDrift() { scroll.querySelectorAll('.wh-rings img').forEach((el) => { el.style.animationDelay = -((performance.now() - ringT0) % 90000) + 'ms'; }); }
+  // Keyboard focus survives the redraw (WCAG 2.4.3): every tap rebuilds the screen, which would drop focus back to
+  // the top of the page. The focused control is found again by its id or its data-action and data-* values. A sheet
+  // that opens takes focus, and when it closes, focus goes back to the control that opened it.
+  let panelOpener = null, lastDlgKey = '';
+  function focusSel(el) {
+    if (!el || el === document.body || el.nodeType !== 1) return null;
+    if (el.id) return '#' + CSS.escape(el.id);
+    const b = el.closest('[data-action], [data-acct], [data-tab]');
+    if (!b) return null;
+    const attrs = [...b.attributes].filter((a) => /^data-/.test(a.name));
+    return b.tagName.toLowerCase() + attrs.map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join('');
+  }
+  function focusAfter(act, sel, actInOver) {
+    // A full-screen game or setup covers the tabs: what's under it is skipped by Tab and by screen readers.
+    const cover = !!over.querySelector('.full-view, .onb');
+    scroll.inert = cover; const bar = document.querySelector('.tabbar'); if (bar) bar.inert = cover;
+    const dlg = over.querySelector('.panel[role="dialog"], .onb[role="dialog"], .full-view');
+    const key = dlg ? dlg.className.replace(/\b(new|shake|pop|on)\b/g, '') + '|' + (dlg.getAttribute('aria-label') || dlg.getAttribute('aria-labelledby') || '') : '';
+    const opened = !!key && key !== lastDlgKey; lastDlgKey = key;
+    const here = document.activeElement;
+    if (opened && dlg && !dlg.contains(here)) {
+      if (!panelOpener && sel && !actInOver) panelOpener = sel;
+      const same = actInOver && sel && dlg.querySelector(sel + ':not([disabled])'); // the same game or sheet, redrawn
+      const first = dlg.classList.contains('full-view') && dlg.querySelector('button:not([disabled]), [href], input, textarea, select');
+      const t = same || first || dlg;
+      if (t === dlg && !dlg.hasAttribute('tabindex')) dlg.setAttribute('tabindex', '-1');
+      t.focus({ preventScroll: true });
+      return;
+    }
+    if (!dlg && panelOpener) {
+      const back = document.querySelector(panelOpener); panelOpener = null;
+      if (back && (!here || here === document.body || !act || !act.isConnected)) { back.focus({ preventScroll: true }); return; }
+    }
+    if (act && !act.isConnected && (!here || here === document.body) && sel) {
+      const t = (dlg && dlg.querySelector(sel)) || document.querySelector(sel);
+      if (t) t.focus({ preventScroll: true });
+      // The control went away or turned off (a card turned over, a quiz answered): the next step, or the first control.
+      if ((!document.activeElement || document.activeElement === document.body) && actInOver && dlg) {
+        const next = dlg.querySelector('[data-action$="next"]:not([disabled]), [data-action="card-flag"]:not([disabled])') || dlg.querySelector('button:not([disabled]), input, textarea');
+        if (next) next.focus({ preventScroll: true });
+      }
+    }
+  }
   function render() {
     const views = { lens: viewLens, words: viewWords, local: viewLocal, review: viewReview, settings: viewSettings, profile: viewProfile };
     const top = scroll.scrollTop;
+    const act = document.activeElement, actSel = focusSel(act), actInOver = over.contains(act);
     const focusQ = document.activeElement && document.activeElement.id === 'q';
     const focusAsk = document.activeElement && document.activeElement.id === 'askQ', askLogTop = (document.getElementById('askLog') || {}).scrollTop;
     const caret = focusQ ? document.activeElement.selectionStart : 0;
@@ -3327,6 +3390,7 @@
     if (askQ) { askGrow(askQ); if (focusAsk) { askQ.focus(); askQ.setSelectionRange(askQ.value.length, askQ.value.length); } }
     sheetSetup();
     runCounts();
+    focusAfter(act, actSel, actInOver);
   }
 
   // ---------- pull-up sheet ----------

@@ -690,7 +690,7 @@
     }
   }
   // Move the card out of the way to read more of the page: drag its blue header (or the grip bar at its top), or
-  // focus the grip and use the arrow keys. Double-click the grip to put it back next to the text.
+  // focus the grip and use the arrow keys, or click the grip to send it to the corner. Click again (or double-click) to put it back.
   function keepOnScreen(el) {
     el.style.maxHeight = '';
     const w = el.offsetWidth, h = Math.min(el.offsetHeight, CARD_MAX, innerHeight - 16);
@@ -705,19 +705,20 @@
     if (!top) return;
     const grip = document.createElement('button');
     grip.type = 'button'; grip.className = 'wc-grip';
-    grip.title = 'Drag to move. Double-click to put it back.';
-    grip.setAttribute('aria-label', 'Move this card (arrow keys). Double-click to put it back.');
+    grip.title = 'Drag to move, or click to send it to the corner. Click again to put it back.';
+    grip.setAttribute('aria-label', 'Move this card: arrow keys, or press to send it to the corner and again to put it back.');
+    let dragged = false;
     top.prepend(grip);
     const moved = () => { if (!el.dataset.moved) tourSay('linger-card-moved'); el.dataset.moved = '1'; el.classList.remove('wc-below', 'wc-above', 'wc-in'); };
     top.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || (e.target.closest('button, select, label, a, input') && e.target !== grip)) return;
       e.preventDefault();
       const r = el.getBoundingClientRect(), dx = e.clientX - r.left, dy = e.clientY - r.top;
-      let dragging = false;
+      let dragging = false; dragged = false;
       top.setPointerCapture(e.pointerId);
       const move = (ev) => {
         if (!dragging && Math.hypot(ev.clientX - e.clientX, ev.clientY - e.clientY) < 4) return; // a click, not a drag
-        if (!dragging) { dragging = true; moved(); el.classList.add('wc-dragging'); }
+        if (!dragging) { dragging = true; dragged = true; moved(); el.classList.add('wc-dragging'); }
         el.style.left = ev.clientX - dx + 'px'; el.style.top = ev.clientY - dy + 'px';
         keepOnScreen(el);
       };
@@ -733,11 +734,20 @@
       el.style.left = (parseFloat(el.style.left) || 0) + d[0] * step + 'px'; el.style.top = (parseFloat(el.style.top) || 0) + d[1] * step + 'px';
       keepOnScreen(el);
     });
-    grip.addEventListener('dblclick', () => {
+    const putBack = () => {
       delete el.dataset.moved; delete el.dataset.side;
       const target = cardSpan || cardRange;
       if (target) place(el, target.getBoundingClientRect());
+    };
+    // Moving the card without dragging (WCAG 2.5.7): a click sends it to the bottom corner, the next one brings it back.
+    grip.addEventListener('click', () => {
+      if (dragged) { dragged = false; return; }
+      if (el.dataset.moved) { putBack(); return; }
+      moved();
+      el.style.left = innerWidth - el.offsetWidth - 16 + 'px'; el.style.top = innerHeight - el.offsetHeight - 16 + 'px';
+      keepOnScreen(el);
     });
+    grip.addEventListener('dblclick', putBack);
   }
   // ---------- pieces shared by word and phrase cards ----------
   // A sentence ends at . ! or ? followed by a capital letter, so "e.g. money" or "etc. and" don't cut it short.

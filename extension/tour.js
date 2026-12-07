@@ -51,7 +51,7 @@ window.LINGER_TOUR = true;
     timer = setInterval(position, 200); // the card moves and grows; keep up with it
     addEventListener('resize', position); addEventListener('scroll', position, { passive: true });
   }
-  const dots = () => `<span class="t-dots" aria-label="Step ${i + 1} of ${STEPS.length}">${STEPS.map((_, n) => `<i class="${n < i ? 'done' : n === i ? 'on' : ''}"></i>`).join('')}</span>`;
+  const dots = () => `<span class="t-dots" role="img" aria-label="Step ${i + 1} of ${STEPS.length}">${STEPS.map((_, n) => `<i class="${n < i ? 'done' : n === i ? 'on' : ''}"></i>`).join('')}</span>`;
   function show() {
     const s = STEPS[i];
     if (s.start) s.start();

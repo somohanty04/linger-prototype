@@ -15,6 +15,8 @@ body { background: var(--page); color: var(--ink); font-family: var(--font); fon
 button, input { font-family: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 2px solid var(--indigo-600); outline-offset: 2px; }
+/* A sheet takes focus when it opens so the next Tab lands inside it; the sheet itself needs no ring. */
+.panel[tabindex="-1"]:focus, .onb[tabindex="-1"]:focus { outline: none; }
 /* On the blue headers a dark ring would vanish: use white there (6:1 or more on every header colour). */
 .hero :focus-visible, .lh-head :focus-visible, .set-head :focus-visible, .onb-hero :focus-visible, .cards-view.fc :focus-visible, .local-hero :focus-visible, .st-bar :focus-visible { outline-color: #FFFFFF; }
 
@@ -67,8 +69,8 @@ button.side-link { border: 0; font-size: calc(15px * var(--ts, 1)); }
 .dot { position: absolute; border-radius: 50%; background: rgba(68, 201, 230, 0.6); pointer-events: none; }
 .hero-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .hero h1 { margin: 16px 0 0; font-size: calc(34px * var(--ts, 1)); line-height: 1.1; font-weight: 800; letter-spacing: -0.01em; }
-.hero .hsub { margin-top: 6px; font-size: calc(18px * var(--ts, 1)); font-weight: 600; color: #E0E6FF; }
-.hero .over { margin-top: 16px; font-size: calc(12px * var(--ts, 1)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #BFF3FF; display: flex; align-items: center; gap: 6px; }
+.hero .hsub { margin-top: 6px; font-size: calc(18px * var(--ts, 1)); font-weight: 600; color: #FFFFFF; }
+.hero .over { margin-top: 16px; font-size: calc(12px * var(--ts, 1)); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #E6FBFF; display: flex; align-items: center; gap: 6px; }
 .hero .over + h1 { margin-top: 4px; }
 .week { display: flex; align-items: center; gap: 6px; margin-top: 18px; }
 .week .d { width: 38px; height: 38px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: calc(15px * var(--ts, 1)); font-weight: 500; background: var(--indigo-fill); border: 1px solid var(--indigo-300); color: #FFFFFF; }
@@ -205,7 +207,7 @@ button.side-link { border: 0; font-size: calc(15px * var(--ts, 1)); }
 .topbar .t { font-size: calc(20px * var(--ts, 1)); font-weight: 600; color: var(--indigo-900); }
 .cards-view .topbar .t { color: #FFFFFF; }
 .topbar .n { font-size: calc(12px * var(--ts, 1)); font-weight: 600; color: var(--indigo-600); min-width: 40px; text-align: right; }
-.cards-view .topbar .n { color: #E0E6FF; }
+.cards-view .topbar .n { color: #FFFFFF; }
 .flash { background: linear-gradient(180deg, #FFFFFF, #F9FBFF); color: var(--ink); border-radius: 12px; padding: 18px 16px; min-height: 270px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 8px 8px rgba(31, 42, 168, 0.6); margin-top: auto; }
 .flash .fh { display: flex; justify-content: space-between; align-items: center; }
 .flash .big { font-size: calc(36px * var(--ts, 1)); font-weight: 800; color: var(--indigo-900); line-height: 1.1; margin-top: 18px; }
@@ -417,7 +419,7 @@ a.share-card { text-decoration: none; color: inherit; }
 .hero.wh h1 { margin: 0; width: 274.113px; font-size: calc(36px * var(--ts, 1)); line-height: calc(36px * var(--ts, 1)); font-weight: 800; letter-spacing: 0; }
 .hero.wh .cal { width: 24px; height: 24px; }
 /* Wrap before the cyan rings (they start 245px from the left on every phone): pale text on the rings is under 3:1 */
-.hero.wh .hsub { margin: 0; max-width: 214px; font-size: calc(20px * var(--ts, 1)); line-height: calc(22px * var(--ts, 1)); font-weight: 600; color: #E0E6FF; }
+.hero.wh .hsub { margin: 0; max-width: 214px; font-size: calc(20px * var(--ts, 1)); line-height: calc(22px * var(--ts, 1)); font-weight: 600; color: #FFFFFF; }
 .hero.wh .week { left: 0; right: 0; top: calc(208px + var(--sa)); margin: 0; padding: 0 16px; gap: 0; justify-content: space-between; }
 .hero.wh .week .d { width: 36px; height: 36px; font-size: calc(16px * var(--ts, 1)); line-height: calc(16px * var(--ts, 1)); font-weight: 500; background: var(--indigo-fill); border: 1px solid #B1B7FF; }
 .hero.wh .week .d.on { background: #FFFFFF; color: var(--indigo-600); border-color: #DFFFFF; }
@@ -453,7 +455,7 @@ a.share-card { text-decoration: none; color: inherit; }
 .fc-r2 img { transform: rotate(137.66deg) scaleY(-1); }
 .fc-top { position: absolute; left: 19px; right: 24px; top: calc(21px + env(safe-area-inset-top, 0px)); display: flex; align-items: center; justify-content: space-between; z-index: 2; }
 .fc-top .x { width: 36px; height: 36px; background: rgba(255, 255, 255, 0.18); }
-.fc-top .n { font-size: calc(12px * var(--ts, 1)); font-weight: 600; line-height: calc(22px * var(--ts, 1)); color: #E0E6FF; }
+.fc-top .n { font-size: calc(12px * var(--ts, 1)); font-weight: 600; line-height: calc(22px * var(--ts, 1)); color: #FFFFFF; }
 .fc-stack { position: absolute; left: calc(50% - 171.5px); top: calc(50% - 177px); width: 342px; display: flex; flex-direction: column; gap: 52px; z-index: 1; }
 .fc-card { min-height: 271px; padding: 14px; display: flex; flex-direction: column; gap: 16px; border: 1px solid #E8E8E8; border-radius: 12px; background: linear-gradient(90deg, #FFFFFF, #FCFDFF); filter: drop-shadow(0 8px 4px #1F2AA8); color: var(--ink); }
 .fc-head { height: 114px; padding-bottom: 4px; display: flex; flex-direction: column; justify-content: space-between; }
@@ -766,10 +768,10 @@ label.btn.lh-cta { cursor: pointer; }
 .onb-dots { display: flex; gap: 6px; margin-top: 26px; }
 .onb-dots i { width: 28px; height: 6px; border-radius: 9px; background: rgba(255, 255, 255, 0.3); transition: background 0.2s; }
 .onb-dots i.on { background: #FFFFFF; }
-.onb-kicker { margin-top: 18px; font-size: calc(14px * var(--ts, 1)); font-weight: 700; line-height: calc(16px * var(--ts, 1)); color: #CFD6FF; }
+.onb-kicker { margin-top: 18px; font-size: calc(14px * var(--ts, 1)); font-weight: 700; line-height: calc(16px * var(--ts, 1)); color: #FFFFFF; }
 .onb-hero h1 { margin: 8px 0 0; font-size: calc(30px * var(--ts, 1)); line-height: calc(34px * var(--ts, 1)); font-weight: 800; letter-spacing: 0; }
 .onb-dots + h1 { margin-top: 18px; }
-.onb-hero p { margin: 10px 0 0; max-width: 320px; font-size: calc(16px * var(--ts, 1)); line-height: calc(22px * var(--ts, 1)); font-weight: 600; color: #E0E6FF; }
+.onb-hero p { margin: 10px 0 0; max-width: 320px; font-size: calc(16px * var(--ts, 1)); line-height: calc(22px * var(--ts, 1)); font-weight: 600; color: #FFFFFF; }
 .onb-body { position: relative; flex: 1; min-height: 0; margin-top: -24px; padding: 28px 16px 16px; overflow-y: auto; border-radius: 24px 24px 0 0; background: var(--surface); }
 .onb-body::before { content: ""; position: absolute; left: 50%; top: 10.76px; margin-left: -21.58px; width: 43.161px; height: 4px; background: url('icons/figma/handle.svg') no-repeat center / 43.161px 4px; }
 .onb-list { display: flex; flex-direction: column; gap: 10px; }
@@ -1134,7 +1136,7 @@ html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .bb-streak { animation: btn-pop 0.4s var(--spring); }
 
 /* Unscramble: teal, letter tiles */
-.scramble-view { background: linear-gradient(170deg, #0A5560 0%, #0B7A86 60%, #14A3B0 100%); color: #FFFFFF; }
+.scramble-view { background: linear-gradient(170deg, #0A5560 0%, #0B7A86 60%, #0E7C86 100%); color: #FFFFFF; }
 .us-clue { position: relative; flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 18px; background: #FFFFFF; color: var(--ink); box-shadow: 0 10px 30px rgba(4, 40, 46, 0.3); }
 .us-clue.new { animation: deal 0.4s var(--soft) both; }
 .us-clue .badge { align-self: flex-start; }
@@ -1168,6 +1170,8 @@ html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .wk-arrow:disabled { opacity: 0.25; cursor: default; }
 .hero.wh .week .d { position: relative; width: 40px; height: 52px; padding: 0; border-radius: 14px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #FFFFFF; font: inherit; cursor: pointer; transition: transform 0.15s var(--soft), background 0.2s; }
 .week .d .dl { font-size: calc(11px * var(--ts, 1)); font-weight: 600; line-height: calc(14px * var(--ts, 1)); opacity: 0.8; }
+/* The weekday letter is drawn, not read: the button's name already says the full day (WCAG 2.5.3 label in name). */
+.week .d .dl::before { content: attr(data-l); content: attr(data-l) / ""; }
 .week .d .dn { font-size: calc(17px * var(--ts, 1)); font-weight: 700; line-height: calc(20px * var(--ts, 1)); }
 .hero.wh .week .d.today:not(.on) { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.75); }
 .hero.wh .week .d.on { background: #FFFFFF; color: var(--indigo-600); border-color: #FFFFFF; transform: translateY(-2px); box-shadow: 0 6px 14px rgba(16, 20, 80, 0.25); }
@@ -1190,6 +1194,8 @@ html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .mc.today { box-shadow: inset 0 0 0 2px var(--indigo-300); }
 .mc.on { background: var(--indigo-fill); color: #FFFFFF; }
 .mc i { position: absolute; top: 3px; right: 4px; min-width: 15px; height: 15px; padding: 0 3px; border-radius: 99px; background: var(--indigo-600); color: #FFFFFF; font: 800 calc(10px * var(--ts, 1))/calc(15px * var(--ts, 1)) var(--font); font-style: normal; }
+/* The count is drawn, not read: the day's name already says how many words were saved (WCAG 2.5.3). */
+.mc i::before { content: attr(data-n); content: attr(data-n) / ""; }
 .mc-note { margin: 0; text-align: center; }
 .hero.wh:has(.week) .wh-title .hsub { white-space: nowrap; width: max-content; max-width: calc(100vw - 48px); }
 
@@ -1231,7 +1237,7 @@ html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .say-view .g-acts .btn.white, .city-view .g-end ~ .g-acts .btn.white { background: rgba(255, 255, 255, 0.14); border-color: rgba(255, 255, 255, 0.5); color: #FFFFFF; }
 
 /* ---------- City quiz ---------- */
-.city-view { background: linear-gradient(170deg, #0A5560 0%, #0B7A86 55%, #14A3B0 100%); color: #FFFFFF; }
+.city-view { background: linear-gradient(170deg, #0A5560 0%, #0B7A86 55%, #0E7C86 100%); color: #FFFFFF; }
 .cq-progress { flex: none; height: 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.2); overflow: hidden; }
 .cq-progress span { display: block; height: 100%; border-radius: 99px; background: #9BE3C4; transition: width 0.4s var(--soft); }
 .cq-q { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 18px; background: #FFFFFF; color: var(--ink); font-size: calc(18px * var(--ts, 1)); font-weight: 700; line-height: calc(25px * var(--ts, 1)); box-shadow: 0 10px 30px rgba(4, 40, 46, 0.3); }
@@ -1268,7 +1274,8 @@ html[data-motion="reduce"] .lh-shot-hint { animation: none; }
 .card-langs button { height: 30px; padding: 0 12px; border: 0; border-radius: 99px; background: transparent; color: var(--ink-2); font: 700 calc(13px * var(--ts, 1))/1 var(--font); cursor: pointer; }
 .card-langs button.on { background: #FFFFFF; color: var(--indigo-900); box-shadow: 0 1px 4px rgba(20, 22, 31, 0.15); }
 .card-addlang { align-self: flex-start; padding: 0; border: 0; background: none; color: var(--indigo-600); font: 700 calc(14px * var(--ts, 1))/calc(20px * var(--ts, 1)) var(--font); cursor: pointer; }
-.tr-wait { opacity: 0.55; }
+/* English shown while its translation loads: italic, not faded, so it keeps 4.5:1 contrast (WCAG 1.4.3). */
+.tr-wait { font-style: italic; }
 .ai-wait { display: flex; align-items: center; gap: 8px; font-size: calc(14px * var(--ts, 1)); color: var(--muted); }
 .ai-wait .dots { display: inline-flex; gap: 3px; }
 .ai-wait .dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--indigo-500); animation: blink 1.2s infinite both; }
@@ -1392,6 +1399,7 @@ html[data-theme="dark"] .btn.primary, html[data-theme="dark"] .btn.deep { backgr
 html[data-theme="dark"] .btn.saved { background: var(--indigo-50); color: #C3C9FF; }
 html[data-theme="dark"] input, html[data-theme="dark"] textarea, html[data-theme="dark"] select { background: var(--surface); color: var(--ink); border-color: var(--line); }
 html[data-theme="dark"] .lh-paste { background: transparent; color: var(--ink); }
+html[data-theme="dark"] .lh-pastebtn { background: #2A3166; color: #FFFFFF; }
 html[data-theme="dark"] .card-langs { background: #232739; }
 html[data-theme="dark"] .card-langs button { color: var(--ink-2); }
 html[data-theme="dark"] .card-langs button.on { background: var(--indigo-fill); color: #FFFFFF; }
