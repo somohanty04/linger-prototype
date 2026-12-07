@@ -16,10 +16,10 @@ button { font-family: inherit; cursor: pointer; }
 
 .top { background: var(--hero); color: #FFFFFF; padding: 22px 16px 40px; }
 .top-inner { max-width: 1240px; margin: 0 auto; }
-.back { color: #E0E6FF; font-size: 14px; font-weight: 600; text-decoration: none; }
+.back { color: #FFFFFF; font-size: 14px; font-weight: 600; text-decoration: none; }
 .back:hover { text-decoration: underline; }
 .brand { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 20px; font-weight: 800; }
-.eyebrow { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #BFF3FF; }
+.eyebrow { margin: 14px 0 0; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: #E6FBFF; }
 .top h1 { margin: 4px 0 0; font-size: clamp(26px, 4vw, 36px); line-height: 1.15; font-weight: 800; text-wrap: balance; }
 
 .layout { max-width: 1240px; margin: -20px auto 0; padding: 0 16px 48px; display: flex; gap: 20px; flex-wrap: wrap; align-items: flex-start; }

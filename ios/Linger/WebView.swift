@@ -44,12 +44,11 @@ final class WebModel: NSObject, ObservableObject {
         webView.backgroundColor = UIColor(named: "LaunchBackground")
         webView.scrollView.contentInsetAdjustmentBehavior = .never // the page handles the notch itself
         webView.scrollView.bounces = false
-        // No pinch or double-tap zoom: the app has its own Text size and Display zoom settings, and a stray zoom
-        // used to leave the whole page magnified.
+        // Pinch to zoom stays on: the app's own Text size goes to 130%, and WCAG 1.4.4 asks for 200%, so people who
+        // need bigger text can pinch. Double-tap zoom (the usual cause of a stray zoom) is off in the page's CSS
+        // (touch-action: manipulation).
         webView.scrollView.minimumZoomScale = 1
-        webView.scrollView.maximumZoomScale = 1
-        webView.scrollView.bouncesZoom = false
-        webView.scrollView.pinchGestureRecognizer?.isEnabled = false
+        webView.scrollView.maximumZoomScale = 3
         webView.allowsBackForwardNavigationGestures = false
         #if DEBUG
         webView.isInspectable = true // Safari → Develop menu, for debugging
