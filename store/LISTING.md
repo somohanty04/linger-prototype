@@ -1,6 +1,6 @@
-# Chrome Web Store listing: Linger 0.9.1
+# Chrome Web Store listing: Linger 0.9.2
 
-Upload `linger-chrome-web-store-0.9.1.zip` from this folder. Paste each section below into the matching field in the Developer Dashboard.
+Upload `linger-chrome-web-store-0.9.2.zip` from this folder. Paste each section below into the matching field in the Developer Dashboard.
 
 ---
 
